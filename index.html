@@ -1063,19 +1063,37 @@
         el.bodyInput.focus();
       }
 
-      function toggleMic() {
-        if (isRecording && recognition) {
+      let micWantRecording = false;
+      let micRestartTimer = null;
+
+      function clearMicRestartTimer() {
+        if (micRestartTimer !== null) {
+          clearTimeout(micRestartTimer);
+          micRestartTimer = null;
+        }
+      }
+
+      function stopMicSession() {
+        micWantRecording = false;
+        clearMicRestartTimer();
+        if (recognition) {
           try {
             recognition.stop();
           } catch (_) {
             setMicUi(false);
             setMicStatus('');
           }
-          return;
+        } else {
+          setMicUi(false);
+          setMicStatus('');
         }
+      }
 
+      function startMicRecognition() {
         const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognitionCtor) {
+          micWantRecording = false;
+          setMicUi(false);
           setMicStatus(MIC_RESTRICTED_MSG);
           return;
         }
@@ -1083,7 +1101,7 @@
         try {
           recognition = new SpeechRecognitionCtor();
           recognition.lang = 'ko-KR';
-          recognition.continuous = false;
+          recognition.continuous = true;
           recognition.interimResults = true;
           micFinalBuffer = '';
 
@@ -1098,7 +1116,10 @@
               const res = event.results[i];
               const transcript = res && res[0] ? String(res[0].transcript || '') : '';
               if (res.isFinal) {
-                micFinalBuffer += (micFinalBuffer ? ' ' : '') + transcript.trim();
+                const chunk = transcript.trim();
+                if (chunk) {
+                  micFinalBuffer += (micFinalBuffer ? ' ' : '') + chunk;
+                }
               } else {
                 interimText += transcript;
               }
@@ -1111,30 +1132,58 @@
 
           recognition.onerror = function (event) {
             const errCode = event && event.error ? String(event.error) : '';
+            if (errCode === 'no-speech' && micWantRecording) {
+              // 잠깐 쉬는 동안 무음 오류가 떠도 사용자가 다시 누를 때까지 계속 듣기
+              setMicStatus('듣고 있어요… (잠깐 쉬어도 유지됩니다)');
+              return;
+            }
+            if (errCode === 'aborted' && micWantRecording) {
+              return;
+            }
+            micWantRecording = false;
+            clearMicRestartTimer();
             setMicUi(false);
             if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
               setMicStatus(MIC_RESTRICTED_MSG);
-            } else if (errCode === 'no-speech') {
-              setMicStatus('음성이 감지되지 않았습니다.');
             } else {
               setMicStatus('음성 인식을 중단했습니다: ' + errCode);
             }
           };
 
           recognition.onend = function () {
-            setMicUi(false);
             if (micFinalBuffer) {
               appendTranscriptToInput(micFinalBuffer);
               micFinalBuffer = '';
-              setMicStatus('');
             }
+            if (micWantRecording) {
+              clearMicRestartTimer();
+              micRestartTimer = setTimeout(function () {
+                if (micWantRecording) {
+                  startMicRecognition();
+                }
+              }, 150);
+              return;
+            }
+            setMicUi(false);
+            setMicStatus('');
           };
 
           recognition.start();
         } catch (_) {
+          micWantRecording = false;
+          clearMicRestartTimer();
           setMicUi(false);
           setMicStatus(MIC_RESTRICTED_MSG);
         }
+      }
+
+      function toggleMic() {
+        if (micWantRecording || isRecording) {
+          stopMicSession();
+          return;
+        }
+        micWantRecording = true;
+        startMicRecognition();
       }
 
       function stopPolling() {
@@ -1164,6 +1213,8 @@
 
       function showAuthView() {
         stopPolling();
+        micWantRecording = false;
+        clearMicRestartTimer();
         if (isRecording && recognition) {
           try { recognition.abort(); } catch (_) {}
           setMicUi(false);
