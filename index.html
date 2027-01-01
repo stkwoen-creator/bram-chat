@@ -328,7 +328,10 @@
     activeUntil: 0,
     pollTimer: null,
     micActive: false,
-    recognition: null
+    recognition: null,
+    micBaseText: "",
+    micFinalText: "",
+    micSessionOpen: false
   };
 
   function el(id) { return document.getElementById(id); }
@@ -703,6 +706,10 @@
     apiPost(payload).then(function (data) {
       if (data && data.ok) {
         input.value = "";
+        if (state.micSessionOpen) {
+          state.micBaseText = "";
+          state.micFinalText = "";
+        }
         clearReplyTarget();
         state.flagUrgent = false;
         state.flagVoice = false;
@@ -763,6 +770,30 @@
     backdrop.classList.toggle("hidden", !open);
   }
 
+  function joinTextParts(parts) {
+    var out = "";
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (!p) continue;
+      if (!out) { out = p; continue; }
+      if (/\s$/.test(out) || /^\s/.test(p)) out += p;
+      else out += " " + p;
+    }
+    return out;
+  }
+
+  function renderMicPreview(interim) {
+    el("msgInput").value = joinTextParts([state.micBaseText, state.micFinalText, interim]);
+  }
+
+  function finishMicSession() {
+    if (!state.micSessionOpen) return;
+    el("msgInput").value = joinTextParts([state.micBaseText, state.micFinalText]);
+    state.micBaseText = "";
+    state.micFinalText = "";
+    state.micSessionOpen = false;
+  }
+
   function toggleMic() {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
@@ -771,7 +802,8 @@
     }
     if (state.micActive && state.recognition) {
       state.micActive = false;
-      state.recognition.stop();
+      renderMicPreview("");
+      try { state.recognition.stop(); } catch (e) { /* ignore */ }
       el("micBtn").classList.remove("mic-on");
       setStatus("음성 입력 종료");
       return;
@@ -779,22 +811,42 @@
     var rec = new SR();
     rec.lang = "ko-KR";
     rec.continuous = true;
-    rec.interimResults = false;
+    rec.interimResults = true;
+    state.micBaseText = el("msgInput").value;
+    state.micFinalText = "";
+    state.micSessionOpen = true;
     rec.onresult = function (evt) {
-      var input = el("msgInput");
+      var interim = "";
       for (var i = evt.resultIndex; i < evt.results.length; i++) {
-        if (evt.results[i].isFinal) {
-          var txt = evt.results[i][0].transcript.trim();
-          if (txt) input.value = (input.value ? input.value + " " : "") + txt;
+        var res = evt.results[i];
+        var txt = res && res[0] ? String(res[0].transcript || "") : "";
+        if (res.isFinal) {
+          var chunk = txt.trim();
+          if (chunk) state.micFinalText = state.micFinalText ? state.micFinalText + " " + chunk : chunk;
+        } else {
+          interim += txt;
         }
       }
+      if (state.micActive) renderMicPreview(interim.trim());
+      else renderMicPreview("");
     };
     rec.onend = function () {
       if (state.micActive) {
+        renderMicPreview("");
         try { rec.start(); } catch (e) { /* ignore */ }
+      } else {
+        finishMicSession();
       }
     };
-    rec.onerror = function () {
+    rec.onerror = function (evt) {
+      var code = evt && evt.error ? String(evt.error) : "";
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        state.micActive = false;
+        el("micBtn").classList.remove("mic-on");
+        finishMicSession();
+        setStatus("마이크 권한이 필요합니다.");
+        return;
+      }
       if (state.micActive) setStatus("음성 인식 재시도 중...");
     };
     state.recognition = rec;
