@@ -1,0 +1,1248 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#f5f7fa" />
+  <title>보람팀 단체톡방</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <meta name="apple-mobile-web-app-title" content="보람팀톡" />
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --surface: #ffffff;
+      --border: #d8e0ea;
+      --text: #1c2430;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --urgent: #dc2626;
+      --urgent-bg: #fef2f2;
+      --mine-bg: #fef08a;
+      --other-bg: #ffffff;
+      --badge-boram: #7c3aed;
+      --badge-garam: #0f766e;
+      --badge-juni: #db2777;
+      --badge-default: #475569;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+
+    .app-shell {
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .window {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 600px) {
+      .app-shell { padding: 18px; align-items: center; }
+      .window {
+        max-width: 480px;
+        height: min(820px, calc(100vh - 36px));
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+      }
+    }
+
+    /* 인증 화면 */
+    .auth-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 28px 24px;
+      background: var(--surface);
+      gap: 14px;
+    }
+    .auth-view h1 {
+      margin: 0 0 4px;
+      font-size: 20px;
+    }
+    .auth-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--primary); }
+
+    .keep-login-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+    }
+    .keep-login-row input {
+      margin: 0;
+      width: 16px;
+      height: 16px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-ghost {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .btn-icon {
+      background: #e2e8f0;
+      color: #1e293b;
+      min-width: 42px;
+      height: 42px;
+      padding: 0 10px;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+    }
+    .btn-icon:hover:not(:disabled) { background: #cbd5e1; }
+    .btn-mic.recording {
+      background: #dc2626;
+      color: #fff;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
+    }
+
+    /* 채팅 화면 */
+    .hidden { display: none !important; }
+
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .header-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .header-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .empty-state {
+      margin: auto;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 84%;
+      gap: 4px;
+    }
+    .msg-row.mine {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+    .msg-row.other {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-head {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .sender-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .tag-urgent {
+      background: var(--urgent-bg);
+      color: var(--urgent);
+      border: 1px solid #fecaca;
+    }
+    .tag-status-open { background: #dbeafe; color: #1d4ed8; }
+    .tag-status-done { background: #dcfce7; color: #15803d; }
+    .tag-status-closed { background: #f1f5f9; color: #475569; }
+
+    .bubble {
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .msg-row.mine .bubble {
+      background: var(--mine-bg);
+      border-top-right-radius: 4px;
+    }
+    .msg-row.other .bubble {
+      background: var(--other-bg);
+      border: 1px solid var(--border);
+      border-top-left-radius: 4px;
+    }
+    .bubble.urgent {
+      border: 1px solid #f87171 !important;
+      background: var(--urgent-bg) !important;
+    }
+
+    .msg-link {
+      color: #1d4ed8;
+      text-decoration: underline;
+      word-break: break-all;
+    }
+    .msg-row.mine .msg-link { color: #1e40af; }
+
+    .preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 100%;
+    }
+    .preview-link {
+      display: block;
+      max-width: 100%;
+      line-height: 0;
+    }
+    .preview-img {
+      display: block;
+      max-width: 100%;
+      max-height: 280px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      object-fit: cover;
+    }
+
+    .msg-meta {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .msg-note {
+      font-size: 11px;
+      color: #475569;
+      background: #f8fafc;
+      border-left: 2px solid #cbd5e1;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* 입력 영역 */
+    .composer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .recipients {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .options-right {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip input { margin: 0; }
+    .chip-urgent {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #be123c;
+      font-weight: 600;
+    }
+    .chip-voice {
+      background: #eef2ff;
+      border-color: #c7d2fe;
+      color: #3730a3;
+      font-weight: 600;
+    }
+
+    .status-banner {
+      font-size: 12px;
+      color: var(--primary);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 5px 10px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+      align-items: flex-end;
+    }
+    .input-row textarea {
+      flex: 1;
+      min-height: 42px;
+      max-height: 120px;
+      resize: none;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 14px;
+      line-height: 1.4;
+      font-family: inherit;
+      outline: none;
+    }
+    .input-row textarea:focus { border-color: var(--primary); }
+    .error-banner {
+      font-size: 12px;
+      color: #b91c1c;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <main class="window">
+      <!-- 1) 인증 화면 -->
+      <section id="authView" class="auth-view">
+        <h1>보람팀 단체톡방</h1>
+        <p class="auth-desc">
+          접속 정보는 선택에 따라 이 기기(<code>localStorage</code>) 또는 현재 탭(<code>sessionStorage</code>)에 저장됩니다. 공용 PC에서는 로그인 유지를 꺼 주세요.
+        </p>
+        <div class="field">
+          <label for="execUrlInput">허브 웹 앱 URL (/exec)</label>
+          <input id="execUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="tokenInput">HUB_TOKEN</label>
+          <input id="tokenInput" type="password" placeholder="토큰 입력" autocomplete="off" />
+        </div>
+        <label class="keep-login-row">
+          <input id="keepLoginToggle" type="checkbox" checked />
+          이 기기에서 로그인 유지
+        </label>
+        <div id="authError" class="error-banner hidden"></div>
+        <button id="loginBtn" class="btn btn-primary" type="button">입장하기</button>
+      </section>
+
+      <!-- 2) 채팅 화면 -->
+      <section id="chatView" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+        <header class="header">
+          <div>
+            <div class="header-title">보람팀 단체톡방</div>
+            <div id="syncStatus" class="header-sub">대기 중</div>
+          </div>
+          <div class="header-actions">
+            <button id="refreshBtn" class="btn btn-ghost" type="button">새로고침</button>
+            <button id="logoutBtn" class="btn btn-ghost" type="button">로그아웃</button>
+          </div>
+        </header>
+
+        <div id="errorBanner" class="error-banner hidden" style="margin:8px 12px 0;"></div>
+
+        <section id="messages" class="messages" aria-live="polite">
+          <div class="empty-state">불러오는 중입니다...</div>
+        </section>
+
+        <footer class="composer">
+          <div class="controls-row">
+            <div class="recipients" role="group" aria-label="받는 사람">
+              <label class="chip"><input type="checkbox" id="toAll" value="all" checked /> All</label>
+              <label class="chip"><input type="checkbox" class="to-agent" value="보람" /> 보람</label>
+              <label class="chip"><input type="checkbox" class="to-agent" value="가람" /> 가람</label>
+              <label class="chip"><input type="checkbox" class="to-agent" value="주니" /> 주니</label>
+            </div>
+            <div class="options-right">
+              <label class="chip chip-voice"><input type="checkbox" id="voiceReplyToggle" /> 🔊 음성으로 대답</label>
+              <label class="chip chip-urgent"><input type="checkbox" id="urgentToggle" /> 급함</label>
+              <button id="closeChatBtn" class="btn btn-danger" type="button">대화 끝</button>
+            </div>
+          </div>
+
+          <div id="uploadStatus" class="status-banner hidden" aria-live="polite"></div>
+          <div id="micStatus" class="status-banner hidden" aria-live="polite"></div>
+
+          <div class="input-row">
+            <input id="fileInput" type="file" class="hidden" />
+            <button id="attachBtn" class="btn btn-icon" type="button" title="사진·파일 첨부 (최대 5MB)" aria-label="사진·파일 첨부">📎</button>
+            <button id="micBtn" class="btn btn-icon btn-mic" type="button" title="음성 입력 (Push-to-Talk)" aria-label="음성 입력">🎤</button>
+            <textarea id="bodyInput" placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
+            <button id="sendBtn" class="btn btn-primary" type="button">전송</button>
+          </div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_URL_KEY = 'hub_url';
+      const STORAGE_TOKEN_KEY = 'hub_token';
+      const STORAGE_SENDER_KEY = 'last_sender';
+      const DEFAULT_SENDER = '대표님';
+      const VOICE_REPLY_TAG = '[음성답장]';
+      const MIC_RESTRICTED_MSG = '이 환경에서는 브라우저 마이크가 제한돼 있어요. 키보드 마이크 버튼을 이용해 주세요.';
+
+      const REFRESH_INTERVAL_MS = 5000;
+      const LIST_LIMIT = 50;
+      const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB
+
+      const URL_PATTERN = /https?:\/\/[^\s<>"'`]+/gi;
+      const DRIVE_FILE_PATTERN = /^https:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i;
+      const IMAGE_EXT_PATTERN = /\.(jpg|jpeg|png|gif|webp)$/i;
+
+      const SENDER_COLORS = {
+        '보람': 'var(--badge-boram)',
+        '가람': 'var(--badge-garam)',
+        '주니': 'var(--badge-juni)',
+        '대표님': '#1e293b',
+      };
+
+      const el = {
+        authView: document.getElementById('authView'),
+        chatView: document.getElementById('chatView'),
+        execUrlInput: document.getElementById('execUrlInput'),
+        tokenInput: document.getElementById('tokenInput'),
+        keepLoginToggle: document.getElementById('keepLoginToggle'),
+        authError: document.getElementById('authError'),
+        loginBtn: document.getElementById('loginBtn'),
+        syncStatus: document.getElementById('syncStatus'),
+        refreshBtn: document.getElementById('refreshBtn'),
+        logoutBtn: document.getElementById('logoutBtn'),
+        errorBanner: document.getElementById('errorBanner'),
+        messages: document.getElementById('messages'),
+        toAll: document.getElementById('toAll'),
+        toAgents: Array.from(document.querySelectorAll('.to-agent')),
+        voiceReplyToggle: document.getElementById('voiceReplyToggle'),
+        urgentToggle: document.getElementById('urgentToggle'),
+        closeChatBtn: document.getElementById('closeChatBtn'),
+        uploadStatus: document.getElementById('uploadStatus'),
+        micStatus: document.getElementById('micStatus'),
+        fileInput: document.getElementById('fileInput'),
+        attachBtn: document.getElementById('attachBtn'),
+        micBtn: document.getElementById('micBtn'),
+        bodyInput: document.getElementById('bodyInput'),
+        sendBtn: document.getElementById('sendBtn'),
+      };
+
+      let pollTimer = null;
+      let isSending = false;
+      let isUploading = false;
+      let isFetching = false;
+      let hasRenderedOnce = false;
+
+      let recognition = null;
+      let isRecording = false;
+      let micFinalBuffer = '';
+
+      function safeReadStorage(store, key) {
+        try {
+          return (store.getItem(key) || '').trim();
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function safeWriteStorage(store, key, value) {
+        try {
+          store.setItem(key, value);
+        } catch (_) {
+          // 저장소 차단 환경 무시
+        }
+      }
+
+      function safeRemoveStorage(store, key) {
+        try {
+          store.removeItem(key);
+        } catch (_) {
+          // 저장소 차단 환경 무시
+        }
+      }
+
+      function getSavedCreds() {
+        const localUrl = safeReadStorage(localStorage, STORAGE_URL_KEY);
+        const localToken = safeReadStorage(localStorage, STORAGE_TOKEN_KEY);
+        const localSender = safeReadStorage(localStorage, STORAGE_SENDER_KEY);
+        if (localUrl && localToken) {
+          return { url: localUrl, token: localToken, sender: localSender || DEFAULT_SENDER, persistent: true };
+        }
+        const sessionUrl = safeReadStorage(sessionStorage, STORAGE_URL_KEY);
+        const sessionToken = safeReadStorage(sessionStorage, STORAGE_TOKEN_KEY);
+        const sessionSender = safeReadStorage(sessionStorage, STORAGE_SENDER_KEY);
+        return { url: sessionUrl, token: sessionToken, sender: sessionSender || DEFAULT_SENDER, persistent: false };
+      }
+
+      function saveCreds(url, token, sender, keepLogin) {
+        const target = keepLogin ? localStorage : sessionStorage;
+        const other = keepLogin ? sessionStorage : localStorage;
+
+        safeWriteStorage(target, STORAGE_URL_KEY, url);
+        safeWriteStorage(target, STORAGE_TOKEN_KEY, token);
+        safeWriteStorage(target, STORAGE_SENDER_KEY, sender || DEFAULT_SENDER);
+
+        safeRemoveStorage(other, STORAGE_URL_KEY);
+        safeRemoveStorage(other, STORAGE_TOKEN_KEY);
+        safeRemoveStorage(other, STORAGE_SENDER_KEY);
+      }
+
+      function clearAllCreds() {
+        [localStorage, sessionStorage].forEach(function (store) {
+          safeRemoveStorage(store, STORAGE_URL_KEY);
+          safeRemoveStorage(store, STORAGE_TOKEN_KEY);
+          safeRemoveStorage(store, STORAGE_SENDER_KEY);
+        });
+      }
+
+      function setBanner(targetEl, msg) {
+        if (!msg) {
+          targetEl.textContent = '';
+          targetEl.classList.add('hidden');
+          return;
+        }
+        targetEl.textContent = msg;
+        targetEl.classList.remove('hidden');
+      }
+
+      function showError(targetEl, msg) {
+        setBanner(targetEl, msg);
+      }
+
+      function setUploadStatus(msg) {
+        setBanner(el.uploadStatus, msg);
+      }
+
+      function setMicStatus(msg) {
+        setBanner(el.micStatus, msg);
+      }
+
+      function updateActionButtons() {
+        const busy = isSending || isUploading;
+        el.sendBtn.disabled = busy;
+        el.closeChatBtn.disabled = busy;
+        el.attachBtn.disabled = busy;
+      }
+
+      function getSelectedRecipients() {
+        if (el.toAll.checked) return 'all';
+        const picked = el.toAgents.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+        return picked.length ? picked.join(',') : 'all';
+      }
+
+      function formatTime(value) {
+        if (!value) return '';
+        const d = new Date(value);
+        if (Number.isNaN(d.getTime())) return String(value);
+        return d.toLocaleString('ko-KR', {
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+      }
+
+      function splitTrailingPunctuation(rawUrl) {
+        let clean = rawUrl;
+        let trailing = '';
+        while (clean.length > 0 && /[.,;:!?)\]}'"”’]$/.test(clean)) {
+          trailing = clean.slice(-1) + trailing;
+          clean = clean.slice(0, -1);
+        }
+        return { url: clean, trailing: trailing };
+      }
+
+      function toSafeHttpUrl(raw) {
+        try {
+          const parsed = new URL(raw);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return parsed.href;
+          }
+        } catch (_) {
+          return null;
+        }
+        return null;
+      }
+
+      function getPreviewInfo(safeUrl) {
+        const driveMatch = safeUrl.match(DRIVE_FILE_PATTERN);
+        if (driveMatch && driveMatch[1]) {
+          return {
+            originalUrl: safeUrl,
+            thumbUrl: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(driveMatch[1]) + '&sz=w800',
+          };
+        }
+        try {
+          const parsed = new URL(safeUrl);
+          if (IMAGE_EXT_PATTERN.test(parsed.pathname)) {
+            return {
+              originalUrl: safeUrl,
+              thumbUrl: safeUrl,
+            };
+          }
+        } catch (_) {
+          return null;
+        }
+        return null;
+      }
+
+      function appendRichText(container, text) {
+        const str = String(text || '');
+        const foundUrls = [];
+        const seen = new Set();
+        let lastIndex = 0;
+
+        URL_PATTERN.lastIndex = 0;
+        let match;
+        while ((match = URL_PATTERN.exec(str)) !== null) {
+          const start = match.index;
+          if (start > lastIndex) {
+            container.appendChild(document.createTextNode(str.slice(lastIndex, start)));
+          }
+
+          const parts = splitTrailingPunctuation(match[0]);
+          const safeHref = toSafeHttpUrl(parts.url);
+
+          if (safeHref) {
+            const a = document.createElement('a');
+            a.className = 'msg-link';
+            a.href = safeHref;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = parts.url;
+            container.appendChild(a);
+
+            if (!seen.has(safeHref)) {
+              seen.add(safeHref);
+              foundUrls.push(safeHref);
+            }
+          } else {
+            container.appendChild(document.createTextNode(parts.url));
+          }
+
+          if (parts.trailing) {
+            container.appendChild(document.createTextNode(parts.trailing));
+          }
+
+          lastIndex = start + match[0].length;
+        }
+
+        if (lastIndex < str.length) {
+          container.appendChild(document.createTextNode(str.slice(lastIndex)));
+        }
+
+        return foundUrls;
+      }
+
+      function buildPreviewList(urls) {
+        const items = [];
+        const seenThumbs = new Set();
+
+        urls.forEach(function (url) {
+          const info = getPreviewInfo(url);
+          if (info && !seenThumbs.has(info.thumbUrl)) {
+            seenThumbs.add(info.thumbUrl);
+            items.push(info);
+          }
+        });
+
+        if (items.length === 0) return null;
+
+        const listEl = document.createElement('div');
+        listEl.className = 'preview-list';
+
+        items.forEach(function (info) {
+          const linkEl = document.createElement('a');
+          linkEl.className = 'preview-link';
+          linkEl.href = info.originalUrl;
+          linkEl.target = '_blank';
+          linkEl.rel = 'noopener noreferrer';
+
+          const imgEl = document.createElement('img');
+          imgEl.className = 'preview-img';
+          imgEl.src = info.thumbUrl;
+          imgEl.alt = '이미지 미리보기';
+          imgEl.loading = 'lazy';
+          imgEl.addEventListener('error', function () {
+            linkEl.style.display = 'none';
+            if (listEl.querySelectorAll('a:not([style*="display: none"])').length === 0) {
+              listEl.style.display = 'none';
+            }
+          });
+
+          linkEl.appendChild(imgEl);
+          listEl.appendChild(linkEl);
+        });
+
+        return listEl;
+      }
+
+      function renderMessages(items) {
+        const creds = getSavedCreds();
+        const prevScrollBottom = !hasRenderedOnce ||
+          (el.messages.scrollHeight - el.messages.scrollTop - el.messages.clientHeight < 60);
+        el.messages.textContent = '';
+
+        if (!Array.isArray(items) || items.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = '표시할 메시지가 없습니다.';
+          el.messages.appendChild(empty);
+          hasRenderedOnce = true;
+          return;
+        }
+
+        items.forEach(function (item) {
+          const fromAgent = String(item.from_agent || '알 수 없음');
+          const isMine = fromAgent === creds.sender;
+          const category = String(item.category || 'chat');
+          const status = String(item.status || 'open');
+
+          const row = document.createElement('article');
+          row.className = 'msg-row ' + (isMine ? 'mine' : 'other');
+
+          const head = document.createElement('div');
+          head.className = 'msg-head';
+
+          const badge = document.createElement('span');
+          badge.className = 'sender-badge';
+          badge.style.background = SENDER_COLORS[fromAgent] || 'var(--badge-default)';
+          badge.textContent = fromAgent;
+          head.appendChild(badge);
+
+          if (item.to_agent) {
+            const toTag = document.createElement('span');
+            toTag.className = 'tag';
+            toTag.textContent = '→ ' + String(item.to_agent);
+            head.appendChild(toTag);
+          }
+
+          if (category === 'urgent') {
+            const urgentTag = document.createElement('span');
+            urgentTag.className = 'tag tag-urgent';
+            urgentTag.textContent = '급함';
+            head.appendChild(urgentTag);
+          }
+
+          const statusTag = document.createElement('span');
+          statusTag.className = 'tag tag-status-' + (['open', 'done', 'closed'].includes(status) ? status : 'open');
+          statusTag.textContent = status;
+          head.appendChild(statusTag);
+
+          row.appendChild(head);
+
+          const bubble = document.createElement('div');
+          bubble.className = 'bubble' + (category === 'urgent' ? ' urgent' : '');
+          const bodyUrls = appendRichText(bubble, item.body || item.title || '');
+          row.appendChild(bubble);
+
+          const previewList = buildPreviewList(bodyUrls);
+          if (previewList) {
+            row.appendChild(previewList);
+          }
+
+          if (item.note) {
+            const noteEl = document.createElement('div');
+            noteEl.className = 'msg-note';
+            noteEl.appendChild(document.createTextNode('메모: '));
+            appendRichText(noteEl, item.note);
+            row.appendChild(noteEl);
+          }
+
+          const meta = document.createElement('div');
+          meta.className = 'msg-meta';
+          meta.textContent = formatTime(item.created_at || item.updated_at);
+          row.appendChild(meta);
+
+          el.messages.appendChild(row);
+        });
+
+        hasRenderedOnce = true;
+        if (prevScrollBottom) {
+          el.messages.scrollTop = el.messages.scrollHeight;
+        }
+      }
+
+      async function fetchMessages() {
+        const creds = getSavedCreds();
+        if (!creds.url || !creds.token || isFetching) return;
+        isFetching = true;
+        try {
+          const sep = creds.url.indexOf('?') === -1 ? '?' : '&';
+          const listUrl = creds.url + sep +
+            'action=list&token=' + encodeURIComponent(creds.token) +
+            '&limit=' + LIST_LIMIT;
+
+          const res = await fetch(listUrl, { method: 'GET', cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (data.items || data.messages || data.data || []);
+          renderMessages(list.slice().reverse());
+          showError(el.errorBanner, '');
+          el.syncStatus.textContent = '최근 갱신 ' + formatTime(new Date().toISOString());
+        } catch (err) {
+          showError(el.errorBanner, '목록을 불러오지 못했습니다: ' + String(err.message || err));
+          el.syncStatus.textContent = '연결 확인 필요';
+        } finally {
+          isFetching = false;
+        }
+      }
+
+      async function sendMessage(options) {
+        const creds = getSavedCreds();
+        if (!creds.url || !creds.token || isSending) return false;
+
+        const isClosing = Boolean(options && options.closeChat);
+        const overrideBody = options && typeof options.body === 'string' ? options.body.trim() : null;
+        let bodyText = isClosing ? '[대화 종료]' : (overrideBody !== null ? overrideBody : el.bodyInput.value.trim());
+        if (!bodyText) return false;
+
+        // [음성으로 대답] 체크 시 [음성답장] 태그 자동 부착
+        if (!isClosing && el.voiceReplyToggle.checked && bodyText.indexOf(VOICE_REPLY_TAG) !== 0) {
+          bodyText = VOICE_REPLY_TAG + ' ' + bodyText;
+        }
+
+        const payload = {
+          token: creds.token,
+          action: 'post',
+          from_agent: creds.sender || DEFAULT_SENDER,
+          to_agent: getSelectedRecipients(),
+          category: isClosing ? 'chat' : (el.urgentToggle.checked ? 'urgent' : 'chat'),
+          title: bodyText.slice(0, 40),
+          body: bodyText,
+          status: isClosing ? 'closed' : 'open',
+          note: '',
+        };
+
+        isSending = true;
+        updateActionButtons();
+        try {
+          const res = await fetch(creds.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (!isClosing && overrideBody === null) {
+            el.bodyInput.value = '';
+            el.urgentToggle.checked = false;
+          } else if (overrideBody !== null) {
+            el.urgentToggle.checked = false;
+          }
+          showError(el.errorBanner, '');
+          await fetchMessages();
+          return true;
+        } catch (err) {
+          showError(el.errorBanner, '전송에 실패했습니다: ' + String(err.message || err));
+          return false;
+        } finally {
+          isSending = false;
+          updateActionButtons();
+        }
+      }
+
+      function readFileAsBase64(file) {
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onload = function () {
+            const result = String(reader.result || '');
+            const commaIdx = result.indexOf(',');
+            if (commaIdx === -1) {
+              reject(new Error('파일 데이터를 변환하지 못했습니다.'));
+              return;
+            }
+            resolve(result.slice(commaIdx + 1));
+          };
+          reader.onerror = function () {
+            reject(new Error('파일을 읽지 못했습니다.'));
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function handleFileUpload(file) {
+        const creds = getSavedCreds();
+        if (!file || !creds.url || !creds.token || isUploading || isSending) return;
+
+        if (file.size > MAX_UPLOAD_BYTES) {
+          showError(el.errorBanner, '파일 크기가 5MB를 초과합니다. 5MB 이하 파일만 첨부할 수 있습니다.');
+          return;
+        }
+
+        isUploading = true;
+        updateActionButtons();
+        showError(el.errorBanner, '');
+        setUploadStatus('업로드 중… (' + file.name + ')');
+
+        try {
+          const dataBase64 = await readFileAsBase64(file);
+          const uploadPayload = {
+            token: creds.token,
+            action: 'upload',
+            device: 'web_chat',
+            filename: file.name,
+            mime_type: file.type || 'application/octet-stream',
+            data_base64: dataBase64,
+          };
+
+          const res = await fetch(creds.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(uploadPayload),
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          const data = await res.json();
+          if (data && data.ok === false) {
+            throw new Error(data.error || '업로드 실패');
+          }
+          const driveUrl = String((data && (data.drive_url || data.url)) || '').trim();
+          if (!driveUrl) {
+            throw new Error('업로드 응답에 drive_url이 없습니다.');
+          }
+
+          setUploadStatus('메시지 등록 중…');
+          await sendMessage({
+            body: file.name + '\n' + driveUrl,
+          });
+          setUploadStatus('');
+        } catch (err) {
+          setUploadStatus('');
+          showError(el.errorBanner, '파일 업로드에 실패했습니다: ' + String(err.message || err));
+        } finally {
+          isUploading = false;
+          el.fileInput.value = '';
+          updateActionButtons();
+        }
+      }
+
+      // 🎤 Push-to-Talk 음성 입력
+      function setMicUi(active) {
+        isRecording = active;
+        el.micBtn.classList.toggle('recording', active);
+        el.micBtn.textContent = active ? '⏹' : '🎤';
+        el.micBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        el.micBtn.title = active ? '음성 입력 중지' : '음성 입력 (Push-to-Talk)';
+      }
+
+      function appendTranscriptToInput(text) {
+        const clean = String(text || '').trim();
+        if (!clean) return;
+        const current = el.bodyInput.value;
+        if (!current.trim()) {
+          el.bodyInput.value = clean;
+        } else {
+          const needsSpace = !/\s$/.test(current);
+          el.bodyInput.value = current + (needsSpace ? ' ' : '') + clean;
+        }
+        el.bodyInput.focus();
+      }
+
+      function toggleMic() {
+        if (isRecording && recognition) {
+          try {
+            recognition.stop();
+          } catch (_) {
+            setMicUi(false);
+            setMicStatus('');
+          }
+          return;
+        }
+
+        const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognitionCtor) {
+          setMicStatus(MIC_RESTRICTED_MSG);
+          return;
+        }
+
+        try {
+          recognition = new SpeechRecognitionCtor();
+          recognition.lang = 'ko-KR';
+          recognition.continuous = false;
+          recognition.interimResults = true;
+          micFinalBuffer = '';
+
+          recognition.onstart = function () {
+            setMicUi(true);
+            setMicStatus('듣고 있어요… (다시 누르면 종료)');
+          };
+
+          recognition.onresult = function (event) {
+            let interimText = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const res = event.results[i];
+              const transcript = res && res[0] ? String(res[0].transcript || '') : '';
+              if (res.isFinal) {
+                micFinalBuffer += (micFinalBuffer ? ' ' : '') + transcript.trim();
+              } else {
+                interimText += transcript;
+              }
+            }
+            const preview = (micFinalBuffer + ' ' + interimText).trim();
+            if (preview) {
+              setMicStatus('인식 중: ' + preview);
+            }
+          };
+
+          recognition.onerror = function (event) {
+            const errCode = event && event.error ? String(event.error) : '';
+            setMicUi(false);
+            if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+              setMicStatus(MIC_RESTRICTED_MSG);
+            } else if (errCode === 'no-speech') {
+              setMicStatus('음성이 감지되지 않았습니다.');
+            } else {
+              setMicStatus('음성 인식을 중단했습니다: ' + errCode);
+            }
+          };
+
+          recognition.onend = function () {
+            setMicUi(false);
+            if (micFinalBuffer) {
+              appendTranscriptToInput(micFinalBuffer);
+              micFinalBuffer = '';
+              setMicStatus('');
+            }
+          };
+
+          recognition.start();
+        } catch (_) {
+          setMicUi(false);
+          setMicStatus(MIC_RESTRICTED_MSG);
+        }
+      }
+
+      function stopPolling() {
+        if (pollTimer !== null) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+
+      function startPolling() {
+        stopPolling();
+        if (document.visibilityState !== 'visible') return;
+        const creds = getSavedCreds();
+        if (!creds.url || !creds.token) return;
+        pollTimer = setInterval(function () {
+          if (document.visibilityState === 'visible') fetchMessages();
+        }, REFRESH_INTERVAL_MS);
+      }
+
+      function showChatView() {
+        hasRenderedOnce = false;
+        el.authView.classList.add('hidden');
+        el.chatView.classList.remove('hidden');
+        fetchMessages();
+        startPolling();
+      }
+
+      function showAuthView() {
+        stopPolling();
+        if (isRecording && recognition) {
+          try { recognition.abort(); } catch (_) {}
+          setMicUi(false);
+        }
+        el.chatView.classList.add('hidden');
+        el.authView.classList.remove('hidden');
+        el.tokenInput.value = '';
+        setUploadStatus('');
+        setMicStatus('');
+      }
+
+      // 받는 사람 체크박스 상호 배타 처리
+      el.toAll.addEventListener('change', function () {
+        if (el.toAll.checked) {
+          el.toAgents.forEach(function (c) { c.checked = false; });
+        }
+      });
+      el.toAgents.forEach(function (checkbox) {
+        checkbox.addEventListener('change', function () {
+          const anyPicked = el.toAgents.some(function (c) { return c.checked; });
+          el.toAll.checked = !anyPicked;
+        });
+      });
+
+      // 로그인 / 로그아웃
+      el.loginBtn.addEventListener('click', function () {
+        const url = el.execUrlInput.value.trim();
+        const token = el.tokenInput.value.trim();
+        if (!url || !token) {
+          showError(el.authError, '허브 웹 앱 URL(/exec)과 HUB_TOKEN을 모두 입력해 주세요.');
+          return;
+        }
+        showError(el.authError, '');
+        saveCreds(url, token, DEFAULT_SENDER, el.keepLoginToggle.checked);
+        showChatView();
+      });
+
+      el.logoutBtn.addEventListener('click', function () {
+        clearAllCreds();
+        showAuthView();
+      });
+
+      el.refreshBtn.addEventListener('click', fetchMessages);
+      el.sendBtn.addEventListener('click', function () { sendMessage({ closeChat: false }); });
+      el.closeChatBtn.addEventListener('click', function () { sendMessage({ closeChat: true }); });
+      el.micBtn.addEventListener('click', toggleMic);
+
+      el.attachBtn.addEventListener('click', function () {
+        if (!isUploading && !isSending) el.fileInput.click();
+      });
+      el.fileInput.addEventListener('change', function () {
+        const file = el.fileInput.files && el.fileInput.files[0];
+        if (file) handleFileUpload(file);
+      });
+
+      el.bodyInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          if (event.isComposing || event.keyCode === 229) return;
+          event.preventDefault();
+          sendMessage({ closeChat: false });
+        }
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+          fetchMessages();
+          startPolling();
+        } else {
+          stopPolling();
+        }
+      });
+
+      const saved = getSavedCreds();
+      if (saved.url && saved.token) {
+        showChatView();
+      } else {
+        showAuthView();
+      }
+    })();
+  </script>
+</body>
+</html>
