@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>보람팀 단체톡방 v0.6.1</title>
+<title>보람팀 단체톡방 v0.6.2</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f5f7fa">
@@ -92,9 +92,9 @@
   .dot.ok { background: var(--ok); }
   .dot.warn { background: var(--warn); }
   .dot.pause { background: var(--pause); }
-  .agent-meta { font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .agent-meta { font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .agent-actions { display: flex; gap: 4px; }
-  .chip-sm { font-size: 11px; padding: 2px 7px; border-radius: 999px; }
+  .chip-sm { font-size: 13px; padding: 5px 10px; border-radius: 999px; }
   .mention-bar {
     display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; margin-bottom: 12px;
   }
@@ -113,11 +113,11 @@
   .msg-row { display: flex; flex-direction: column; max-width: 80%; }
   .msg-row.mine { align-self: flex-end; align-items: flex-end; }
   .msg-row.other { align-self: flex-start; align-items: flex-start; }
-  .msg-head { font-size: 11px; color: var(--muted); margin-bottom: 3px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .msg-head { font-size: 12px; color: var(--muted); margin-bottom: 3px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .bubble {
     background: var(--other); color: var(--ink); border: 1px solid var(--line);
     border-radius: var(--radius); padding: 9px 12px; line-height: 1.48;
-    font-size: 14px; white-space: pre-wrap; word-break: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    font-size: 16px; white-space: pre-wrap; word-break: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
   }
   .msg-row.mine .bubble { background: var(--mine); color: var(--mine-ink); border-color: var(--mine); }
   .msg-row.urgent .bubble { border: 2px solid var(--urgent); }
@@ -129,10 +129,10 @@
   }
   .msg-row.mine .reply-preview { background: rgba(255, 255, 255, 0.18); border-left-color: #dbeafe; color: #eff6ff; }
   .msg-foot {
-    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 3px; font-size: 11px; color: var(--muted);
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 3px; font-size: 12px; color: var(--muted);
   }
   .mini-chip {
-    padding: 1px 6px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: 12px; font-weight: 600;
   }
   .mini-chip.done { background: #dcfce7; color: #166534; }
   .mini-chip.working { background: #dbeafe; color: #1e40af; }
@@ -148,11 +148,30 @@
     background: #ffffff; border-top: 1px solid var(--line);
   }
   .composer-wrap { border-top: 1px solid var(--line); background: var(--panel); padding: 8px 10px; position: relative; }
+  .recipient-wrap { margin-bottom: 6px; }
+  .recipient-chips {
+    display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+    width: 100%; max-width: 100%;
+  }
+  .recipient-chip {
+    flex: 0 0 auto; padding: 7px 12px; font-size: 14px; font-weight: 700;
+    line-height: 1.15; border-radius: 999px; border: 1px solid var(--line);
+    background: #f8fafc; color: #334155; white-space: nowrap;
+    text-align: center; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .recipient-chip.all-chip { font-weight: 800; }
+  .recipient-chip:hover { background: #eef2f7; }
+  .recipient-chip.on { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 1px 4px rgba(37, 99, 235, 0.22); }
+  .recipient-chip.on:hover { background: var(--accent); filter: brightness(0.95); }
+  .recipient-summary { margin-top: 5px; font-size: 12px; color: var(--muted); }
+  .recipient-summary[data-mode="selected"] { color: var(--accent); font-weight: 700; }
   .composer-flags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; align-items: center; font-size: 12px; }
   .composer { display: flex; gap: 6px; align-items: flex-end; }
+  .composer > button { flex: 0 0 auto; }
   .composer textarea {
-    flex: 1; min-height: 40px; max-height: 120px; resize: vertical;
-    font: inherit; font-size: 14px; padding: 9px 11px; border: 1px solid var(--line);
+    flex: 1; min-width: 0; min-height: 40px; max-height: 120px; resize: vertical;
+    font: inherit; font-size: 16px; padding: 9px 11px; border: 1px solid var(--line);
     border-radius: 12px; outline: none;
   }
   .composer textarea:focus { border-color: var(--accent); }
@@ -163,7 +182,7 @@
   }
   .plus-menu button { text-align: left; border: none; padding: 9px 10px; border-radius: 10px; font-size: 13px; }
   .plus-menu button:hover { background: #f1f5f9; }
-  .status-bar { font-size: 11px; color: var(--muted); padding-top: 5px; display: flex; justify-content: space-between; gap: 8px; }
+  .status-bar { font-size: 12px; color: var(--muted); padding-top: 5px; display: flex; justify-content: space-between; gap: 8px; }
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
     display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
@@ -188,6 +207,14 @@
       border-radius: 18px 18px 0 0; padding: 14px 14px 24px;
     }
   }
+  @media (max-width: 767px) {
+    .recipient-chips {
+      flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden;
+      -webkit-overflow-scrolling: touch; padding-bottom: 2px; scrollbar-width: none;
+    }
+    .recipient-chips::-webkit-scrollbar { display: none; }
+    .recipient-chip { flex: 0 0 auto; padding: 7px 12px; font-size: 14px; }
+  }
 </style>
 </head>
 <body>
@@ -200,7 +227,7 @@
   <header class="topbar">
     <div class="brand">
       <h1>보람팀 단체톡방</h1>
-      <span id="versionBadge" class="badge">v0.6.1</span>
+      <span id="versionBadge" class="badge">v0.6.2</span>
       <span id="pollBadge" class="badge badge-poll">대기 5분</span>
     </div>
     <div class="top-actions">
@@ -229,10 +256,14 @@
       <div id="mentionAc" class="mention-ac hidden"></div>
 
       <div class="composer-wrap">
+        <div class="recipient-wrap">
+          <div id="recipientChips" class="recipient-chips" role="group" aria-label="회의 참석자 선택"></div>
+          <div id="toLabel" class="recipient-summary" data-mode="all">받는 사람: 전체 (All)</div>
+        </div>
+
         <div class="composer-flags">
           <button id="flagUrgentBtn" type="button" class="chip-sm">🚨 긴급</button>
           <button id="flagVoiceBtn" type="button" class="chip-sm">🔊 음성답장</button>
-          <span id="toLabel" class="muted">수신: all</span>
         </div>
 
         <div class="composer">
@@ -292,7 +323,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v0.6.1";
+  var APP_VERSION = "v0.6.2";
   var NEW_CHAT_PAGE_URL = "https://stkwoen-creator.github.io/bram-chat/"; // [v0.6.1] 배포 주소로 치환
   var MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
   var IDLE_MS = 300000;        // 평소 5분
@@ -305,6 +336,9 @@
     sender: "boram_v6_sender",
     to: "boram_v6_to"
   };
+
+  // [v0.6.2] 회의 참석자 다중 선택 칩 (All + 개별 토글)
+  var RECIPIENT_LIST = ["보람", "가람", "주니", "민지", "지니", "수아", "노을", "서준"];
 
   var MENTION_LIST = [
     { key: "보람", label: "@보람", role: "실장" },
@@ -324,6 +358,7 @@
     urgentOnly: false,
     flagUrgent: false,
     flagVoice: false,
+    recipients: [],
     replyTo: null,
     activeUntil: 0,
     pollTimer: null,
@@ -481,6 +516,83 @@
     }).catch(function () {
       setStatus("상태 변경 요청 오류");
     });
+  }
+
+  // [v0.6.2] 다중 선택 칩: recipients가 비면 All(전체), 값이 있으면 해당 팀원만 수신
+  function normalizeRecipientSelection(raw) {
+    var out = [];
+    var parts = String(raw || "").split(",");
+    for (var i = 0; i < parts.length; i++) {
+      var name = parts[i].trim().replace(/^@+/, "");
+      if (!name) continue;
+      if (name.toLowerCase() === "all") return [];
+      if (RECIPIENT_LIST.indexOf(name) !== -1 && out.indexOf(name) === -1) out.push(name);
+    }
+    return RECIPIENT_LIST.filter(function (k) { return out.indexOf(k) !== -1; });
+  }
+
+  function getRecipientToAgent() {
+    return state.recipients.length ? state.recipients.join(",") : "all";
+  }
+
+  function persistRecipientSelection() {
+    try { localStorage.setItem(STORAGE.to, getRecipientToAgent()); } catch (e) { /* ignore */ }
+  }
+
+  function updateRecipientSummary() {
+    var label = el("toLabel");
+    if (!label) return;
+    if (!state.recipients.length) {
+      label.textContent = "받는 사람: 전체 (All)";
+      label.setAttribute("data-mode", "all");
+    } else {
+      label.textContent = "받는 사람: " + state.recipients.join(", ") + " (" + state.recipients.length + "명)";
+      label.setAttribute("data-mode", "selected");
+    }
+  }
+
+  function renderRecipientChips() {
+    var bar = el("recipientChips");
+    if (!bar) return;
+    clear(bar);
+    var allOn = state.recipients.length === 0;
+    var allBtn = mk("button", "recipient-chip all-chip" + (allOn ? " on" : ""), "All");
+    allBtn.type = "button";
+    allBtn.setAttribute("data-recipient", "all");
+    allBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
+    allBtn.addEventListener("click", function () { selectAllRecipients(); });
+    bar.appendChild(allBtn);
+
+    RECIPIENT_LIST.forEach(function (key) {
+      var on = state.recipients.indexOf(key) !== -1;
+      var chip = mk("button", "recipient-chip" + (on ? " on" : ""), key);
+      chip.type = "button";
+      chip.setAttribute("data-recipient", key);
+      chip.setAttribute("aria-pressed", on ? "true" : "false");
+      chip.addEventListener("click", function () { toggleRecipient(key); });
+      bar.appendChild(chip);
+    });
+    updateRecipientSummary();
+  }
+
+  function selectAllRecipients() {
+    state.recipients = [];
+    persistRecipientSelection();
+    renderRecipientChips();
+    syncFlagButtons();
+  }
+
+  function toggleRecipient(key) {
+    if (RECIPIENT_LIST.indexOf(key) === -1) return;
+    var next = state.recipients.slice();
+    var idx = next.indexOf(key);
+    if (idx === -1) next.push(key);
+    else next.splice(idx, 1);
+    // 표준 순서로 정렬하고, 개별 선택이 전부 해제되면 자동으로 All(빈 배열)로 복귀
+    state.recipients = RECIPIENT_LIST.filter(function (k) { return next.indexOf(k) !== -1; });
+    persistRecipientSelection();
+    renderRecipientChips();
+    syncFlagButtons();
   }
 
   function insertMention(key) {
@@ -688,13 +800,18 @@
     var meta = {};
     if (state.replyTo) meta.reply_to = state.replyTo;
     if (state.flagUrgent) meta.urgent = true;
-    var hasMinji = /(?:^|[\s,])@민지(?=$|[\s,.!?])/.test(raw) || String(cfg.to || "").indexOf("민지") !== -1; // [v0.6.1] @명시 멘션만
+    var recipientTo = getRecipientToAgent(); // [v0.6.2] All 또는 쉼표 구분 다중 수신자
+    var hasMinji = /(?:^|[\s,])@민지(?=$|[\s,.!?])/.test(raw) || state.recipients.indexOf("민지") !== -1; // [v0.6.1] @명시 멘션만
     if (hasMinji) meta.relay_pending = true;
+    if (state.recipients.length) {
+      meta.recipients = state.recipients.slice();
+      if (state.recipients.length > 1) meta.group_meeting = true;
+    }
 
     var payload = {
       action: "post",
       from_agent: cfg.sender,
-      to_agent: cfg.to || "all",
+      to_agent: recipientTo,
       category: state.flagUrgent ? "urgent" : "notice",
       urgent: state.flagUrgent,
       client_msg_id: makeClientMsgId(),
@@ -728,7 +845,7 @@
   function syncFlagButtons() {
     el("flagUrgentBtn").classList.toggle("urgent-on", state.flagUrgent);
     el("flagVoiceBtn").classList.toggle("active", state.flagVoice);
-    el("toLabel").textContent = "수신: " + (loadCfg().to || "all");
+    updateRecipientSummary();
   }
 
   function uploadFile(file) {
@@ -875,13 +992,15 @@
     el("loginCancelBtn").addEventListener("click", closeLoginModal);
     el("loginForm").addEventListener("submit", function (e) {
       e.preventDefault();
+      state.recipients = normalizeRecipientSelection(el("cfgTo").value);
       saveCfg({
         url: el("cfgUrl").value.trim(),
         token: el("cfgToken").value.trim(),
         sender: el("cfgSender").value.trim() || "대표님",
-        to: el("cfgTo").value.trim() || "all"
+        to: getRecipientToAgent()
       });
       closeLoginModal();
+      renderRecipientChips();
       syncFlagButtons();
       state.lastSeenId = "";
       pollOnce();
@@ -978,12 +1097,14 @@
     });
   }
 
+  var cfg = loadCfg();
+  state.recipients = normalizeRecipientSelection(cfg.to);
   detectIframeBanner();
   renderSidebar();
+  renderRecipientChips();
   syncFlagButtons();
   bindEvents();
 
-  var cfg = loadCfg();
   if (!cfg.url || !cfg.token) {
     openLoginModal();
   } else {
