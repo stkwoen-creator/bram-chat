@@ -1,1299 +1,935 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#f5f7fa" />
-  <title>보람팀 단체톡방</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
-  <meta name="apple-mobile-web-app-title" content="보람팀톡" />
-  <style>
-    :root {
-      --bg: #eef2f7;
-      --surface: #ffffff;
-      --border: #d8e0ea;
-      --text: #1c2430;
-      --muted: #64748b;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --urgent: #dc2626;
-      --urgent-bg: #fef2f2;
-      --mine-bg: #fef08a;
-      --other-bg: #ffffff;
-      --badge-boram: #7c3aed;
-      --badge-garam: #0f766e;
-      --badge-juni: #db2777;
-      --badge-default: #475569;
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>보람팀 단체톡방 v0.6.1</title>
+<style>
+  :root {
+    --bg: #f3f5f9;
+    --panel: #ffffff;
+    --ink: #1a2233;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --mine: #2563eb;
+    --mine-ink: #ffffff;
+    --other: #ffffff;
+    --urgent: #dc2626;
+    --urgent-soft: #fef2f2;
+    --ok: #16a34a;
+    --warn: #d97706;
+    --pause: #64748b;
+    --radius: 14px;
+    --shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background: var(--bg); color: var(--ink);
+  }
+  .hidden { display: none !important; }
+  .banner {
+    background: #fef3c7; color: #92400e; border-bottom: 1px solid #fcd34d;
+    padding: 8px 14px; font-size: 13px; display: flex; align-items: center;
+    justify-content: space-between; gap: 10px;
+  }
+  .banner a {
+    background: #b45309; color: #fff; text-decoration: none;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .app {
+    display: flex; flex-direction: column; height: 100vh; max-width: 1440px; margin: 0 auto;
+    background: var(--panel);
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel);
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid #bfdbfe;
+  }
+  .badge-urgent { background: var(--urgent-soft); color: var(--urgent); border-color: #fecaca; }
+  .badge-poll { background: #f1f5f9; color: #334155; border-color: #cbd5e1; font-weight: 600; }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  button {
+    font: inherit; cursor: pointer; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); border-radius: 10px; padding: 6px 10px;
+  }
+  button:hover { background: #f8fafc; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { filter: brightness(0.95); }
+  button.active { background: var(--accent-soft); color: var(--accent); border-color: #93c5fd; }
+  button.urgent-on { background: var(--urgent); color: #fff; border-color: var(--urgent); }
+  button.mic-on { background: #ef4444; color: #fff; border-color: #ef4444; }
+  .workspace { display: flex; flex: 1; min-height: 0; }
+  .sidebar {
+    display: none; width: 280px; flex-shrink: 0; border-right: 1px solid var(--line);
+    background: #f8fafc; overflow-y: auto; padding: 12px;
+  }
+  .sidebar h2 { margin: 0 0 8px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .agent-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .agent-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .agent-name { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--pause); }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.pause { background: var(--pause); }
+  .agent-meta { font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .agent-actions { display: flex; gap: 4px; }
+  .chip-sm { font-size: 11px; padding: 2px 7px; border-radius: 999px; }
+  .mention-bar {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; margin-bottom: 12px;
+  }
+  .chat-col { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+  .chat-col.drop-over::after {
+    content: "여기에 파일을 놓아 첨부하세요";
+    position: absolute; inset: 12px; border: 2px dashed var(--accent);
+    border-radius: 16px; background: rgba(239, 246, 255, 0.9);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: var(--accent); z-index: 20; pointer-events: none;
+  }
+  .messages {
+    flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--bg);
+  }
+  .msg-row { display: flex; flex-direction: column; max-width: 80%; }
+  .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+  .msg-row.other { align-self: flex-start; align-items: flex-start; }
+  .msg-head { font-size: 11px; color: var(--muted); margin-bottom: 3px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .bubble {
+    background: var(--other); color: var(--ink); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 9px 12px; line-height: 1.48;
+    font-size: 14px; white-space: pre-wrap; word-break: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .msg-row.mine .bubble { background: var(--mine); color: var(--mine-ink); border-color: var(--mine); }
+  .msg-row.urgent .bubble { border: 2px solid var(--urgent); }
+  .msg-row.highlight .bubble { outline: 3px solid #facc15; transition: outline .3s; }
+  .reply-preview {
+    font-size: 12px; background: rgba(15, 23, 42, 0.06); border-left: 3px solid var(--accent);
+    padding: 4px 8px; border-radius: 6px; margin-bottom: 6px; cursor: pointer;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .msg-row.mine .reply-preview { background: rgba(255, 255, 255, 0.18); border-left-color: #dbeafe; color: #eff6ff; }
+  .msg-foot {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 3px; font-size: 11px; color: var(--muted);
+  }
+  .mini-chip {
+    padding: 1px 6px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: 10px; font-weight: 600;
+  }
+  .mini-chip.done { background: #dcfce7; color: #166534; }
+  .mini-chip.working { background: #dbeafe; color: #1e40af; }
+  .mini-chip.ack { background: #fef9c3; color: #854d0e; }
+  .mini-chip.read { background: #ede9fe; color: #5b21b6; }
+  .mini-chip.relay { background: #ffedd5; color: #9a3412; }
+  .quote-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 12px; background: #eff6ff; border-top: 1px solid #bfdbfe; font-size: 12px;
+  }
+  .mention-ac {
+    display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 12px;
+    background: #ffffff; border-top: 1px solid var(--line);
+  }
+  .composer-wrap { border-top: 1px solid var(--line); background: var(--panel); padding: 8px 10px; position: relative; }
+  .composer-flags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; align-items: center; font-size: 12px; }
+  .composer { display: flex; gap: 6px; align-items: flex-end; }
+  .composer textarea {
+    flex: 1; min-height: 40px; max-height: 120px; resize: vertical;
+    font: inherit; font-size: 14px; padding: 9px 11px; border: 1px solid var(--line);
+    border-radius: 12px; outline: none;
+  }
+  .composer textarea:focus { border-color: var(--accent); }
+  .plus-menu {
+    position: absolute; bottom: 64px; left: 10px; width: 260px;
+    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 8px; z-index: 30; display: flex; flex-direction: column; gap: 4px;
+  }
+  .plus-menu button { text-align: left; border: none; padding: 9px 10px; border-radius: 10px; font-size: 13px; }
+  .plus-menu button:hover { background: #f1f5f9; }
+  .status-bar { font-size: 11px; color: var(--muted); padding-top: 5px; display: flex; justify-content: space-between; gap: 8px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal {
+    width: 100%; max-width: 420px; background: #fff; border-radius: 16px;
+    padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+  }
+  .modal h2 { margin: 0 0 4px; font-size: 17px; }
+  .modal label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  .modal input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .mobile-sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 29;
+  }
+  @media (min-width: 768px) {
+    .sidebar { display: block; }
+    .msg-row { max-width: 76%; }
+  }
+  @media (max-width: 767px) {
+    .plus-menu {
+      position: fixed; left: 0; right: 0; bottom: 0; width: 100%;
+      border-radius: 18px 18px 0 0; padding: 14px 14px 24px;
     }
-
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-    }
-
-    .app-shell {
-      height: 100%;
-      display: flex;
-      justify-content: center;
-      align-items: stretch;
-    }
-
-    .window {
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    @media (min-width: 600px) {
-      .app-shell { padding: 18px; align-items: center; }
-      .window {
-        max-width: 480px;
-        height: min(820px, calc(100vh - 36px));
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
-      }
-    }
-
-    /* 인증 화면 */
-    .auth-view {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 28px 24px;
-      background: var(--surface);
-      gap: 14px;
-    }
-    .auth-view h1 {
-      margin: 0 0 4px;
-      font-size: 20px;
-    }
-    .auth-desc {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .field label {
-      font-size: 12px;
-      font-weight: 600;
-      color: #334155;
-    }
-    .field input {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 14px;
-      outline: none;
-    }
-    .field input:focus { border-color: var(--primary); }
-
-    .keep-login-row {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      color: #334155;
-      cursor: pointer;
-      user-select: none;
-    }
-    .keep-login-row input {
-      margin: 0;
-      width: 16px;
-      height: 16px;
-    }
-
-    .btn {
-      border: 0;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-ghost {
-      background: #e2e8f0;
-      color: #1e293b;
-      padding: 6px 10px;
-      font-size: 12px;
-      border-radius: 8px;
-    }
-    .btn-danger {
-      background: #fee2e2;
-      color: #b91c1c;
-      padding: 6px 10px;
-      font-size: 12px;
-      border-radius: 8px;
-    }
-    .btn-icon {
-      background: #e2e8f0;
-      color: #1e293b;
-      min-width: 42px;
-      height: 42px;
-      padding: 0 10px;
-      font-size: 18px;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 10px;
-    }
-    .btn-icon:hover:not(:disabled) { background: #cbd5e1; }
-    .btn-mic.recording {
-      background: #dc2626;
-      color: #fff;
-      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
-    }
-
-    /* 채팅 화면 */
-    .hidden { display: none !important; }
-
-    .header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .header-title {
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .header-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .header-actions {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .empty-state {
-      margin: auto;
-      font-size: 13px;
-      color: var(--muted);
-      text-align: center;
-    }
-
-    .msg-row {
-      display: flex;
-      flex-direction: column;
-      max-width: 84%;
-      gap: 4px;
-    }
-    .msg-row.mine {
-      align-self: flex-end;
-      align-items: flex-end;
-    }
-    .msg-row.other {
-      align-self: flex-start;
-      align-items: flex-start;
-    }
-
-    .msg-head {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .sender-badge {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 999px;
-      color: #fff;
-      font-weight: 700;
-      font-size: 11px;
-    }
-    .tag {
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 6px;
-      background: #e2e8f0;
-      color: #334155;
-      font-size: 10px;
-      font-weight: 600;
-    }
-    .tag-urgent {
-      background: var(--urgent-bg);
-      color: var(--urgent);
-      border: 1px solid #fecaca;
-    }
-    .tag-status-open { background: #dbeafe; color: #1d4ed8; }
-    .tag-status-done { background: #dcfce7; color: #15803d; }
-    .tag-status-closed { background: #f1f5f9; color: #475569; }
-
-    .bubble {
-      padding: 9px 12px;
-      border-radius: 12px;
-      font-size: 14px;
-      line-height: 1.45;
-      white-space: pre-wrap;
-      word-break: break-word;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-    }
-    .msg-row.mine .bubble {
-      background: var(--mine-bg);
-      border-top-right-radius: 4px;
-    }
-    .msg-row.other .bubble {
-      background: var(--other-bg);
-      border: 1px solid var(--border);
-      border-top-left-radius: 4px;
-    }
-    .bubble.urgent {
-      border: 1px solid #f87171 !important;
-      background: var(--urgent-bg) !important;
-    }
-
-    .msg-link {
-      color: #1d4ed8;
-      text-decoration: underline;
-      word-break: break-all;
-    }
-    .msg-row.mine .msg-link { color: #1e40af; }
-
-    .preview-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-width: 100%;
-    }
-    .preview-link {
-      display: block;
-      max-width: 100%;
-      line-height: 0;
-    }
-    .preview-img {
-      display: block;
-      max-width: 100%;
-      max-height: 280px;
-      border-radius: 10px;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      object-fit: cover;
-    }
-
-    .msg-meta {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      font-size: 10px;
-      color: var(--muted);
-    }
-    .msg-note {
-      font-size: 11px;
-      color: #475569;
-      background: #f8fafc;
-      border-left: 2px solid #cbd5e1;
-      padding: 3px 8px;
-      border-radius: 4px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    /* 입력 영역 */
-    .composer {
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .controls-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .recipients {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .options-right {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      background: #f1f5f9;
-      border: 1px solid var(--border);
-      padding: 4px 8px;
-      border-radius: 999px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .chip input { margin: 0; }
-    .chip-urgent {
-      background: #fff1f2;
-      border-color: #fecdd3;
-      color: #be123c;
-      font-weight: 600;
-    }
-    .chip-voice {
-      background: #eef2ff;
-      border-color: #c7d2fe;
-      color: #3730a3;
-      font-weight: 600;
-    }
-
-    .status-banner {
-      font-size: 12px;
-      color: var(--primary);
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: 8px;
-      padding: 5px 10px;
-    }
-
-    .input-row {
-      display: flex;
-      gap: 6px;
-      align-items: flex-end;
-    }
-    .input-row textarea {
-      flex: 1;
-      min-height: 42px;
-      max-height: 120px;
-      resize: none;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 14px;
-      line-height: 1.4;
-      font-family: inherit;
-      outline: none;
-    }
-    .input-row textarea:focus { border-color: var(--primary); }
-    .error-banner {
-      font-size: 12px;
-      color: #b91c1c;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      border-radius: 8px;
-      padding: 6px 10px;
-    }
-  </style>
+  }
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <main class="window">
-      <!-- 1) 인증 화면 -->
-      <section id="authView" class="auth-view">
-        <h1>보람팀 단체톡방</h1>
-        <p class="auth-desc">
-          접속 정보는 선택에 따라 이 기기(<code>localStorage</code>) 또는 현재 탭(<code>sessionStorage</code>)에 저장됩니다. 공용 PC에서는 로그인 유지를 꺼 주세요.
-        </p>
-        <div class="field">
-          <label for="execUrlInput">허브 웹 앱 URL (/exec)</label>
-          <input id="execUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+<div id="iframeBanner" class="banner hidden">
+  <span>구버전 Apps Script 프레임에서 열렸습니다. 더 넓은 화면과 연속 마이크는 새 페이지에서 이용해 주세요.</span>
+  <a id="iframeOpenBtn" href="#" target="_blank" rel="noopener noreferrer">새 채팅방 열기</a>
+</div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>보람팀 단체톡방</h1>
+      <span id="versionBadge" class="badge">v0.6.1</span>
+      <span id="pollBadge" class="badge badge-poll">대기 5분</span>
+    </div>
+    <div class="top-actions">
+      <button id="urgentFilterBtn" type="button">🚨 긴급만</button>
+      <button id="refreshBtn" type="button">🔄 새로고침</button>
+      <button id="settingsBtn" type="button">⚙️ 연결 설정</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <h2>팀원 · 실시간 AI</h2>
+      <div id="agentList"></div>
+      <h2>빠른 @호출</h2>
+      <div id="sidebarMentions" class="mention-bar"></div>
+    </aside>
+
+    <section id="chatCol" class="chat-col">
+      <main id="messages" class="messages"></main>
+
+      <div id="quoteBar" class="quote-bar hidden">
+        <span id="quoteText"></span>
+        <button id="quoteCancelBtn" type="button" class="chip-sm">취소</button>
+      </div>
+
+      <div id="mentionAc" class="mention-ac hidden"></div>
+
+      <div class="composer-wrap">
+        <div class="composer-flags">
+          <button id="flagUrgentBtn" type="button" class="chip-sm">🚨 긴급</button>
+          <button id="flagVoiceBtn" type="button" class="chip-sm">🔊 음성답장</button>
+          <span id="toLabel" class="muted">수신: all</span>
         </div>
-        <div class="field">
-          <label for="tokenInput">HUB_TOKEN</label>
-          <input id="tokenInput" type="password" placeholder="토큰 입력" autocomplete="off" />
+
+        <div class="composer">
+          <button id="plusBtn" type="button" title="첨부·옵션">+</button>
+          <textarea id="msgInput" placeholder="메시지 입력 (@호출, Ctrl+V 이미지 붙여넣기, 파일 드래그 가능)"></textarea>
+          <button id="micBtn" type="button" title="연속 음성 입력">🎤</button>
+          <button id="sendBtn" type="button" class="primary">전송</button>
         </div>
-        <label class="keep-login-row">
-          <input id="keepLoginToggle" type="checkbox" checked />
-          이 기기에서 로그인 유지
-        </label>
-        <div id="authError" class="error-banner hidden"></div>
-        <button id="loginBtn" class="btn btn-primary" type="button">입장하기</button>
-      </section>
 
-      <!-- 2) 채팅 화면 -->
-      <section id="chatView" class="hidden" style="display:flex;flex-direction:column;height:100%;">
-        <header class="header">
-          <div>
-            <div class="header-title">보람팀 단체톡방</div>
-            <div id="syncStatus" class="header-sub">대기 중</div>
-          </div>
-          <div class="header-actions">
-            <button id="refreshBtn" class="btn btn-ghost" type="button">새로고침</button>
-            <button id="logoutBtn" class="btn btn-ghost" type="button">로그아웃</button>
-          </div>
-        </header>
+        <div id="statusBar" class="status-bar">
+          <span id="statusText">준비됨</span>
+          <span id="uploadNote">5MB 이하 직접 업로드 / 초과 시 드라이브 링크</span>
+        </div>
 
-        <div id="errorBanner" class="error-banner hidden" style="margin:8px 12px 0;"></div>
+        <div id="plusBackdrop" class="mobile-sheet-backdrop hidden"></div>
+        <div id="plusMenu" class="plus-menu hidden">
+          <button id="optCamera" type="button">📷 카메라 촬영</button>
+          <button id="optGallery" type="button">🖼️ 사진첩 · 이미지</button>
+          <button id="optFile" type="button">📎 파일 첨부 (5MB 이하)</button>
+          <button id="optLink" type="button">🔗 빠른 링크 · 드라이브 첨부</button>
+          <button id="optUrgent" type="button">⚡ 긴급 토글</button>
+          <button id="optVoice" type="button">🔊 [음성답장] 토글</button>
+          <button id="optBots" type="button">🤖 AI 호출(@지니/@수아/@노을/@서준/@민지)</button>
+        </div>
 
-        <section id="messages" class="messages" aria-live="polite">
-          <div class="empty-state">불러오는 중입니다...</div>
-        </section>
-
-        <footer class="composer">
-          <div class="controls-row">
-            <div class="recipients" role="group" aria-label="받는 사람">
-              <label class="chip"><input type="checkbox" id="toAll" value="all" checked /> All</label>
-              <label class="chip"><input type="checkbox" class="to-agent" value="보람" /> 보람</label>
-              <label class="chip"><input type="checkbox" class="to-agent" value="가람" /> 가람</label>
-              <label class="chip"><input type="checkbox" class="to-agent" value="주니" /> 주니</label>
-            </div>
-            <div class="options-right">
-              <label class="chip chip-voice"><input type="checkbox" id="voiceReplyToggle" /> 🔊 음성으로 대답</label>
-              <label class="chip chip-urgent"><input type="checkbox" id="urgentToggle" /> 급함</label>
-              <button id="closeChatBtn" class="btn btn-danger" type="button">대화 끝</button>
-            </div>
-          </div>
-
-          <div id="uploadStatus" class="status-banner hidden" aria-live="polite"></div>
-          <div id="micStatus" class="status-banner hidden" aria-live="polite"></div>
-
-          <div class="input-row">
-            <input id="fileInput" type="file" class="hidden" />
-            <button id="attachBtn" class="btn btn-icon" type="button" title="사진·파일 첨부 (최대 5MB)" aria-label="사진·파일 첨부">📎</button>
-            <button id="micBtn" class="btn btn-icon btn-mic" type="button" title="음성 입력 (Push-to-Talk)" aria-label="음성 입력">🎤</button>
-            <textarea id="bodyInput" placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
-            <button id="sendBtn" class="btn btn-primary" type="button">전송</button>
-          </div>
-        </footer>
-      </section>
-    </main>
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden">
+        <input id="galleryInput" type="file" accept="image/*" class="hidden">
+        <input id="fileInput" type="file" class="hidden">
+      </div>
+    </section>
   </div>
-
-  <script>
-    (function () {
-      'use strict';
-
-      const STORAGE_URL_KEY = 'hub_url';
-      const STORAGE_TOKEN_KEY = 'hub_token';
-      const STORAGE_SENDER_KEY = 'last_sender';
-      const DEFAULT_SENDER = '대표님';
-      const VOICE_REPLY_TAG = '[음성답장]';
-      const MIC_RESTRICTED_MSG = '이 환경에서는 브라우저 마이크가 제한돼 있어요. 키보드 마이크 버튼을 이용해 주세요.';
-
-      const REFRESH_INTERVAL_MS = 5000;
-      const LIST_LIMIT = 50;
-      const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB
-
-      const URL_PATTERN = /https?:\/\/[^\s<>"'`]+/gi;
-      const DRIVE_FILE_PATTERN = /^https:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i;
-      const IMAGE_EXT_PATTERN = /\.(jpg|jpeg|png|gif|webp)$/i;
-
-      const SENDER_COLORS = {
-        '보람': 'var(--badge-boram)',
-        '가람': 'var(--badge-garam)',
-        '주니': 'var(--badge-juni)',
-        '대표님': '#1e293b',
-      };
-
-      const el = {
-        authView: document.getElementById('authView'),
-        chatView: document.getElementById('chatView'),
-        execUrlInput: document.getElementById('execUrlInput'),
-        tokenInput: document.getElementById('tokenInput'),
-        keepLoginToggle: document.getElementById('keepLoginToggle'),
-        authError: document.getElementById('authError'),
-        loginBtn: document.getElementById('loginBtn'),
-        syncStatus: document.getElementById('syncStatus'),
-        refreshBtn: document.getElementById('refreshBtn'),
-        logoutBtn: document.getElementById('logoutBtn'),
-        errorBanner: document.getElementById('errorBanner'),
-        messages: document.getElementById('messages'),
-        toAll: document.getElementById('toAll'),
-        toAgents: Array.from(document.querySelectorAll('.to-agent')),
-        voiceReplyToggle: document.getElementById('voiceReplyToggle'),
-        urgentToggle: document.getElementById('urgentToggle'),
-        closeChatBtn: document.getElementById('closeChatBtn'),
-        uploadStatus: document.getElementById('uploadStatus'),
-        micStatus: document.getElementById('micStatus'),
-        fileInput: document.getElementById('fileInput'),
-        attachBtn: document.getElementById('attachBtn'),
-        micBtn: document.getElementById('micBtn'),
-        bodyInput: document.getElementById('bodyInput'),
-        sendBtn: document.getElementById('sendBtn'),
-      };
-
-      let pollTimer = null;
-      let isSending = false;
-      let isUploading = false;
-      let isFetching = false;
-      let hasRenderedOnce = false;
-
-      let recognition = null;
-      let isRecording = false;
-      let micFinalBuffer = '';
-
-      function safeReadStorage(store, key) {
-        try {
-          return (store.getItem(key) || '').trim();
-        } catch (_) {
-          return '';
-        }
-      }
-
-      function safeWriteStorage(store, key, value) {
-        try {
-          store.setItem(key, value);
-        } catch (_) {
-          // 저장소 차단 환경 무시
-        }
-      }
-
-      function safeRemoveStorage(store, key) {
-        try {
-          store.removeItem(key);
-        } catch (_) {
-          // 저장소 차단 환경 무시
-        }
-      }
-
-      function getSavedCreds() {
-        const localUrl = safeReadStorage(localStorage, STORAGE_URL_KEY);
-        const localToken = safeReadStorage(localStorage, STORAGE_TOKEN_KEY);
-        const localSender = safeReadStorage(localStorage, STORAGE_SENDER_KEY);
-        if (localUrl && localToken) {
-          return { url: localUrl, token: localToken, sender: localSender || DEFAULT_SENDER, persistent: true };
-        }
-        const sessionUrl = safeReadStorage(sessionStorage, STORAGE_URL_KEY);
-        const sessionToken = safeReadStorage(sessionStorage, STORAGE_TOKEN_KEY);
-        const sessionSender = safeReadStorage(sessionStorage, STORAGE_SENDER_KEY);
-        return { url: sessionUrl, token: sessionToken, sender: sessionSender || DEFAULT_SENDER, persistent: false };
-      }
-
-      function saveCreds(url, token, sender, keepLogin) {
-        const target = keepLogin ? localStorage : sessionStorage;
-        const other = keepLogin ? sessionStorage : localStorage;
-
-        safeWriteStorage(target, STORAGE_URL_KEY, url);
-        safeWriteStorage(target, STORAGE_TOKEN_KEY, token);
-        safeWriteStorage(target, STORAGE_SENDER_KEY, sender || DEFAULT_SENDER);
-
-        safeRemoveStorage(other, STORAGE_URL_KEY);
-        safeRemoveStorage(other, STORAGE_TOKEN_KEY);
-        safeRemoveStorage(other, STORAGE_SENDER_KEY);
-      }
-
-      function clearAllCreds() {
-        [localStorage, sessionStorage].forEach(function (store) {
-          safeRemoveStorage(store, STORAGE_URL_KEY);
-          safeRemoveStorage(store, STORAGE_TOKEN_KEY);
-          safeRemoveStorage(store, STORAGE_SENDER_KEY);
-        });
-      }
-
-      function setBanner(targetEl, msg) {
-        if (!msg) {
-          targetEl.textContent = '';
-          targetEl.classList.add('hidden');
-          return;
-        }
-        targetEl.textContent = msg;
-        targetEl.classList.remove('hidden');
-      }
-
-      function showError(targetEl, msg) {
-        setBanner(targetEl, msg);
-      }
-
-      function setUploadStatus(msg) {
-        setBanner(el.uploadStatus, msg);
-      }
-
-      function setMicStatus(msg) {
-        setBanner(el.micStatus, msg);
-      }
-
-      function updateActionButtons() {
-        const busy = isSending || isUploading;
-        el.sendBtn.disabled = busy;
-        el.closeChatBtn.disabled = busy;
-        el.attachBtn.disabled = busy;
-      }
-
-      function getSelectedRecipients() {
-        if (el.toAll.checked) return 'all';
-        const picked = el.toAgents.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
-        return picked.length ? picked.join(',') : 'all';
-      }
-
-      function formatTime(value) {
-        if (!value) return '';
-        const d = new Date(value);
-        if (Number.isNaN(d.getTime())) return String(value);
-        return d.toLocaleString('ko-KR', {
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        });
-      }
-
-      function splitTrailingPunctuation(rawUrl) {
-        let clean = rawUrl;
-        let trailing = '';
-        while (clean.length > 0 && /[.,;:!?)\]}'"”’]$/.test(clean)) {
-          trailing = clean.slice(-1) + trailing;
-          clean = clean.slice(0, -1);
-        }
-        return { url: clean, trailing: trailing };
-      }
-
-      function toSafeHttpUrl(raw) {
-        try {
-          const parsed = new URL(raw);
-          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-            return parsed.href;
-          }
-        } catch (_) {
-          return null;
-        }
-        return null;
-      }
-
-      function getPreviewInfo(safeUrl) {
-        const driveMatch = safeUrl.match(DRIVE_FILE_PATTERN);
-        if (driveMatch && driveMatch[1]) {
-          return {
-            originalUrl: safeUrl,
-            thumbUrl: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(driveMatch[1]) + '&sz=w800',
-          };
-        }
-        try {
-          const parsed = new URL(safeUrl);
-          if (IMAGE_EXT_PATTERN.test(parsed.pathname)) {
-            return {
-              originalUrl: safeUrl,
-              thumbUrl: safeUrl,
-            };
-          }
-        } catch (_) {
-          return null;
-        }
-        return null;
-      }
-
-      function appendRichText(container, text) {
-        const str = String(text || '');
-        const foundUrls = [];
-        const seen = new Set();
-        let lastIndex = 0;
-
-        URL_PATTERN.lastIndex = 0;
-        let match;
-        while ((match = URL_PATTERN.exec(str)) !== null) {
-          const start = match.index;
-          if (start > lastIndex) {
-            container.appendChild(document.createTextNode(str.slice(lastIndex, start)));
-          }
-
-          const parts = splitTrailingPunctuation(match[0]);
-          const safeHref = toSafeHttpUrl(parts.url);
-
-          if (safeHref) {
-            const a = document.createElement('a');
-            a.className = 'msg-link';
-            a.href = safeHref;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            a.textContent = parts.url;
-            container.appendChild(a);
-
-            if (!seen.has(safeHref)) {
-              seen.add(safeHref);
-              foundUrls.push(safeHref);
-            }
-          } else {
-            container.appendChild(document.createTextNode(parts.url));
-          }
-
-          if (parts.trailing) {
-            container.appendChild(document.createTextNode(parts.trailing));
-          }
-
-          lastIndex = start + match[0].length;
-        }
-
-        if (lastIndex < str.length) {
-          container.appendChild(document.createTextNode(str.slice(lastIndex)));
-        }
-
-        return foundUrls;
-      }
-
-      function buildPreviewList(urls) {
-        const items = [];
-        const seenThumbs = new Set();
-
-        urls.forEach(function (url) {
-          const info = getPreviewInfo(url);
-          if (info && !seenThumbs.has(info.thumbUrl)) {
-            seenThumbs.add(info.thumbUrl);
-            items.push(info);
-          }
-        });
-
-        if (items.length === 0) return null;
-
-        const listEl = document.createElement('div');
-        listEl.className = 'preview-list';
-
-        items.forEach(function (info) {
-          const linkEl = document.createElement('a');
-          linkEl.className = 'preview-link';
-          linkEl.href = info.originalUrl;
-          linkEl.target = '_blank';
-          linkEl.rel = 'noopener noreferrer';
-
-          const imgEl = document.createElement('img');
-          imgEl.className = 'preview-img';
-          imgEl.src = info.thumbUrl;
-          imgEl.alt = '이미지 미리보기';
-          imgEl.loading = 'lazy';
-          imgEl.addEventListener('error', function () {
-            linkEl.style.display = 'none';
-            if (listEl.querySelectorAll('a:not([style*="display: none"])').length === 0) {
-              listEl.style.display = 'none';
-            }
-          });
-
-          linkEl.appendChild(imgEl);
-          listEl.appendChild(linkEl);
-        });
-
-        return listEl;
-      }
-
-      function renderMessages(items) {
-        const creds = getSavedCreds();
-        const prevScrollBottom = !hasRenderedOnce ||
-          (el.messages.scrollHeight - el.messages.scrollTop - el.messages.clientHeight < 60);
-        el.messages.textContent = '';
-
-        if (!Array.isArray(items) || items.length === 0) {
-          const empty = document.createElement('div');
-          empty.className = 'empty-state';
-          empty.textContent = '표시할 메시지가 없습니다.';
-          el.messages.appendChild(empty);
-          hasRenderedOnce = true;
-          return;
-        }
-
-        items.forEach(function (item) {
-          const fromAgent = String(item.from_agent || '알 수 없음');
-          const isMine = fromAgent === creds.sender;
-          const category = String(item.category || 'chat');
-          const status = String(item.status || 'open');
-
-          const row = document.createElement('article');
-          row.className = 'msg-row ' + (isMine ? 'mine' : 'other');
-
-          const head = document.createElement('div');
-          head.className = 'msg-head';
-
-          const badge = document.createElement('span');
-          badge.className = 'sender-badge';
-          badge.style.background = SENDER_COLORS[fromAgent] || 'var(--badge-default)';
-          badge.textContent = fromAgent;
-          head.appendChild(badge);
-
-          if (item.to_agent) {
-            const toTag = document.createElement('span');
-            toTag.className = 'tag';
-            toTag.textContent = '→ ' + String(item.to_agent);
-            head.appendChild(toTag);
-          }
-
-          if (category === 'urgent') {
-            const urgentTag = document.createElement('span');
-            urgentTag.className = 'tag tag-urgent';
-            urgentTag.textContent = '급함';
-            head.appendChild(urgentTag);
-          }
-
-          const statusTag = document.createElement('span');
-          statusTag.className = 'tag tag-status-' + (['open', 'done', 'closed'].includes(status) ? status : 'open');
-          statusTag.textContent = status;
-          head.appendChild(statusTag);
-
-          row.appendChild(head);
-
-          const bubble = document.createElement('div');
-          bubble.className = 'bubble' + (category === 'urgent' ? ' urgent' : '');
-          const bodyUrls = appendRichText(bubble, item.body || item.title || '');
-          row.appendChild(bubble);
-
-          const previewList = buildPreviewList(bodyUrls);
-          if (previewList) {
-            row.appendChild(previewList);
-          }
-
-          if (item.note) {
-            const noteEl = document.createElement('div');
-            noteEl.className = 'msg-note';
-            noteEl.appendChild(document.createTextNode('메모: '));
-            appendRichText(noteEl, item.note);
-            row.appendChild(noteEl);
-          }
-
-          const meta = document.createElement('div');
-          meta.className = 'msg-meta';
-          meta.textContent = formatTime(item.created_at || item.updated_at);
-          row.appendChild(meta);
-
-          el.messages.appendChild(row);
-        });
-
-        hasRenderedOnce = true;
-        if (prevScrollBottom) {
-          el.messages.scrollTop = el.messages.scrollHeight;
-        }
-      }
-
-      async function fetchMessages() {
-        const creds = getSavedCreds();
-        if (!creds.url || !creds.token || isFetching) return;
-        isFetching = true;
-        try {
-          const sep = creds.url.indexOf('?') === -1 ? '?' : '&';
-          const listUrl = creds.url + sep +
-            'action=list&token=' + encodeURIComponent(creds.token) +
-            '&limit=' + LIST_LIMIT;
-
-          const res = await fetch(listUrl, { method: 'GET', cache: 'no-store' });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
-          const list = Array.isArray(data) ? data : (data.items || data.messages || data.data || []);
-          renderMessages(list.slice().reverse());
-          showError(el.errorBanner, '');
-          el.syncStatus.textContent = '최근 갱신 ' + formatTime(new Date().toISOString());
-        } catch (err) {
-          showError(el.errorBanner, '목록을 불러오지 못했습니다: ' + String(err.message || err));
-          el.syncStatus.textContent = '연결 확인 필요';
-        } finally {
-          isFetching = false;
-        }
-      }
-
-      async function sendMessage(options) {
-        const creds = getSavedCreds();
-        if (!creds.url || !creds.token || isSending) return false;
-
-        const isClosing = Boolean(options && options.closeChat);
-        const overrideBody = options && typeof options.body === 'string' ? options.body.trim() : null;
-        let bodyText = isClosing ? '[대화 종료]' : (overrideBody !== null ? overrideBody : el.bodyInput.value.trim());
-        if (!bodyText) return false;
-
-        // [음성으로 대답] 체크 시 [음성답장] 태그 자동 부착
-        if (!isClosing && el.voiceReplyToggle.checked && bodyText.indexOf(VOICE_REPLY_TAG) !== 0) {
-          bodyText = VOICE_REPLY_TAG + ' ' + bodyText;
-        }
-
-        const payload = {
-          token: creds.token,
-          action: 'post',
-          from_agent: creds.sender || DEFAULT_SENDER,
-          to_agent: getSelectedRecipients(),
-          category: isClosing ? 'chat' : (el.urgentToggle.checked ? 'urgent' : 'chat'),
-          title: bodyText.slice(0, 40),
-          body: bodyText,
-          status: isClosing ? 'closed' : 'open',
-          note: '',
-        };
-
-        isSending = true;
-        updateActionButtons();
-        try {
-          const res = await fetch(creds.url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload),
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          if (!isClosing && overrideBody === null) {
-            el.bodyInput.value = '';
-            el.urgentToggle.checked = false;
-          } else if (overrideBody !== null) {
-            el.urgentToggle.checked = false;
-          }
-          showError(el.errorBanner, '');
-          await fetchMessages();
-          return true;
-        } catch (err) {
-          showError(el.errorBanner, '전송에 실패했습니다: ' + String(err.message || err));
-          return false;
-        } finally {
-          isSending = false;
-          updateActionButtons();
-        }
-      }
-
-      function readFileAsBase64(file) {
-        return new Promise(function (resolve, reject) {
-          const reader = new FileReader();
-          reader.onload = function () {
-            const result = String(reader.result || '');
-            const commaIdx = result.indexOf(',');
-            if (commaIdx === -1) {
-              reject(new Error('파일 데이터를 변환하지 못했습니다.'));
-              return;
-            }
-            resolve(result.slice(commaIdx + 1));
-          };
-          reader.onerror = function () {
-            reject(new Error('파일을 읽지 못했습니다.'));
-          };
-          reader.readAsDataURL(file);
-        });
-      }
-
-      async function handleFileUpload(file) {
-        const creds = getSavedCreds();
-        if (!file || !creds.url || !creds.token || isUploading || isSending) return;
-
-        if (file.size > MAX_UPLOAD_BYTES) {
-          showError(el.errorBanner, '파일 크기가 5MB를 초과합니다. 5MB 이하 파일만 첨부할 수 있습니다.');
-          return;
-        }
-
-        isUploading = true;
-        updateActionButtons();
-        showError(el.errorBanner, '');
-        setUploadStatus('업로드 중… (' + file.name + ')');
-
-        try {
-          const dataBase64 = await readFileAsBase64(file);
-          const uploadPayload = {
-            token: creds.token,
-            action: 'upload',
-            device: 'web_chat',
-            filename: file.name,
-            mime_type: file.type || 'application/octet-stream',
-            data_base64: dataBase64,
-          };
-
-          const res = await fetch(creds.url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(uploadPayload),
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-
-          const data = await res.json();
-          if (data && data.ok === false) {
-            throw new Error(data.error || '업로드 실패');
-          }
-          const driveUrl = String((data && (data.drive_url || data.url)) || '').trim();
-          if (!driveUrl) {
-            throw new Error('업로드 응답에 drive_url이 없습니다.');
-          }
-
-          setUploadStatus('메시지 등록 중…');
-          await sendMessage({
-            body: file.name + '\n' + driveUrl,
-          });
-          setUploadStatus('');
-        } catch (err) {
-          setUploadStatus('');
-          showError(el.errorBanner, '파일 업로드에 실패했습니다: ' + String(err.message || err));
-        } finally {
-          isUploading = false;
-          el.fileInput.value = '';
-          updateActionButtons();
-        }
-      }
-
-      // 🎤 Push-to-Talk 음성 입력
-      function setMicUi(active) {
-        isRecording = active;
-        el.micBtn.classList.toggle('recording', active);
-        el.micBtn.textContent = active ? '⏹' : '🎤';
-        el.micBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        el.micBtn.title = active ? '음성 입력 중지' : '음성 입력 (Push-to-Talk)';
-      }
-
-      function appendTranscriptToInput(text) {
-        const clean = String(text || '').trim();
-        if (!clean) return;
-        const current = el.bodyInput.value;
-        if (!current.trim()) {
-          el.bodyInput.value = clean;
-        } else {
-          const needsSpace = !/\s$/.test(current);
-          el.bodyInput.value = current + (needsSpace ? ' ' : '') + clean;
-        }
-        el.bodyInput.focus();
-      }
-
-      let micWantRecording = false;
-      let micRestartTimer = null;
-
-      function clearMicRestartTimer() {
-        if (micRestartTimer !== null) {
-          clearTimeout(micRestartTimer);
-          micRestartTimer = null;
-        }
-      }
-
-      function stopMicSession() {
-        micWantRecording = false;
-        clearMicRestartTimer();
-        if (recognition) {
-          try {
-            recognition.stop();
-          } catch (_) {
-            setMicUi(false);
-            setMicStatus('');
-          }
-        } else {
-          setMicUi(false);
-          setMicStatus('');
-        }
-      }
-
-      function startMicRecognition() {
-        const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognitionCtor) {
-          micWantRecording = false;
-          setMicUi(false);
-          setMicStatus(MIC_RESTRICTED_MSG);
-          return;
-        }
-
-        try {
-          recognition = new SpeechRecognitionCtor();
-          recognition.lang = 'ko-KR';
-          recognition.continuous = true;
-          recognition.interimResults = true;
-          micFinalBuffer = '';
-
-          recognition.onstart = function () {
-            setMicUi(true);
-            setMicStatus('듣고 있어요… (다시 누르면 종료)');
-          };
-
-          recognition.onresult = function (event) {
-            let interimText = '';
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-              const res = event.results[i];
-              const transcript = res && res[0] ? String(res[0].transcript || '') : '';
-              if (res.isFinal) {
-                const chunk = transcript.trim();
-                if (chunk) {
-                  micFinalBuffer += (micFinalBuffer ? ' ' : '') + chunk;
-                }
-              } else {
-                interimText += transcript;
-              }
-            }
-            const preview = (micFinalBuffer + ' ' + interimText).trim();
-            if (preview) {
-              setMicStatus('인식 중: ' + preview);
-            }
-          };
-
-          recognition.onerror = function (event) {
-            const errCode = event && event.error ? String(event.error) : '';
-            if (errCode === 'no-speech' && micWantRecording) {
-              // 잠깐 쉬는 동안 무음 오류가 떠도 사용자가 다시 누를 때까지 계속 듣기
-              setMicStatus('듣고 있어요… (잠깐 쉬어도 유지됩니다)');
-              return;
-            }
-            if (errCode === 'aborted' && micWantRecording) {
-              return;
-            }
-            micWantRecording = false;
-            clearMicRestartTimer();
-            setMicUi(false);
-            if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
-              setMicStatus(MIC_RESTRICTED_MSG);
-            } else {
-              setMicStatus('음성 인식을 중단했습니다: ' + errCode);
-            }
-          };
-
-          recognition.onend = function () {
-            if (micFinalBuffer) {
-              appendTranscriptToInput(micFinalBuffer);
-              micFinalBuffer = '';
-            }
-            if (micWantRecording) {
-              clearMicRestartTimer();
-              micRestartTimer = setTimeout(function () {
-                if (micWantRecording) {
-                  startMicRecognition();
-                }
-              }, 150);
-              return;
-            }
-            setMicUi(false);
-            setMicStatus('');
-          };
-
-          recognition.start();
-        } catch (_) {
-          micWantRecording = false;
-          clearMicRestartTimer();
-          setMicUi(false);
-          setMicStatus(MIC_RESTRICTED_MSG);
-        }
-      }
-
-      function toggleMic() {
-        if (micWantRecording || isRecording) {
-          stopMicSession();
-          return;
-        }
-        micWantRecording = true;
-        startMicRecognition();
-      }
-
-      function stopPolling() {
-        if (pollTimer !== null) {
-          clearInterval(pollTimer);
-          pollTimer = null;
-        }
-      }
-
-      function startPolling() {
-        stopPolling();
-        if (document.visibilityState !== 'visible') return;
-        const creds = getSavedCreds();
-        if (!creds.url || !creds.token) return;
-        pollTimer = setInterval(function () {
-          if (document.visibilityState === 'visible') fetchMessages();
-        }, REFRESH_INTERVAL_MS);
-      }
-
-      function showChatView() {
-        hasRenderedOnce = false;
-        el.authView.classList.add('hidden');
-        el.chatView.classList.remove('hidden');
-        fetchMessages();
-        startPolling();
-      }
-
-      function showAuthView() {
-        stopPolling();
-        micWantRecording = false;
-        clearMicRestartTimer();
-        if (isRecording && recognition) {
-          try { recognition.abort(); } catch (_) {}
-          setMicUi(false);
-        }
-        el.chatView.classList.add('hidden');
-        el.authView.classList.remove('hidden');
-        el.tokenInput.value = '';
-        setUploadStatus('');
-        setMicStatus('');
-      }
-
-      // 받는 사람 체크박스 상호 배타 처리
-      el.toAll.addEventListener('change', function () {
-        if (el.toAll.checked) {
-          el.toAgents.forEach(function (c) { c.checked = false; });
-        }
-      });
-      el.toAgents.forEach(function (checkbox) {
-        checkbox.addEventListener('change', function () {
-          const anyPicked = el.toAgents.some(function (c) { return c.checked; });
-          el.toAll.checked = !anyPicked;
-        });
-      });
-
-      // 로그인 / 로그아웃
-      el.loginBtn.addEventListener('click', function () {
-        const url = el.execUrlInput.value.trim();
-        const token = el.tokenInput.value.trim();
-        if (!url || !token) {
-          showError(el.authError, '허브 웹 앱 URL(/exec)과 HUB_TOKEN을 모두 입력해 주세요.');
-          return;
-        }
-        showError(el.authError, '');
-        saveCreds(url, token, DEFAULT_SENDER, el.keepLoginToggle.checked);
-        showChatView();
-      });
-
-      el.logoutBtn.addEventListener('click', function () {
-        clearAllCreds();
-        showAuthView();
-      });
-
-      el.refreshBtn.addEventListener('click', fetchMessages);
-      el.sendBtn.addEventListener('click', function () { sendMessage({ closeChat: false }); });
-      el.closeChatBtn.addEventListener('click', function () { sendMessage({ closeChat: true }); });
-      el.micBtn.addEventListener('click', toggleMic);
-
-      el.attachBtn.addEventListener('click', function () {
-        if (!isUploading && !isSending) el.fileInput.click();
-      });
-      el.fileInput.addEventListener('change', function () {
-        const file = el.fileInput.files && el.fileInput.files[0];
-        if (file) handleFileUpload(file);
-      });
-
-      el.bodyInput.addEventListener('keydown', function (event) {
-        if (event.key === 'Enter' && !event.shiftKey) {
-          if (event.isComposing || event.keyCode === 229) return;
-          event.preventDefault();
-          sendMessage({ closeChat: false });
-        }
-      });
-
-      document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') {
-          fetchMessages();
-          startPolling();
-        } else {
-          stopPolling();
-        }
-      });
-
-      const saved = getSavedCreds();
-      if (saved.url && saved.token) {
-        showChatView();
+</div>
+
+<div id="loginModal" class="modal-backdrop hidden">
+  <form id="loginForm" class="modal">
+    <h2>연결 설정</h2>
+    <label>허브 웹앱 주소 (직접 입력)
+      <input id="cfgUrl" type="url" placeholder="https://example.invalid/exec" required>
+    </label>
+    <label>토큰 (브라우저 localStorage 저장)
+      <input id="cfgToken" type="password" placeholder="발급받은 토큰 입력" required>
+    </label>
+    <label>보내는 이름
+      <input id="cfgSender" type="text" placeholder="예: 대표님" value="대표님" required>
+    </label>
+    <label>기본 수신 대상
+      <input id="cfgTo" type="text" placeholder="all 또는 쉼표 구분" value="all">
+    </label>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+      <button id="loginCancelBtn" type="button">닫기</button>
+      <button type="submit" class="primary">저장 후 연결</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var APP_VERSION = "v0.6.1";
+  var NEW_CHAT_PAGE_URL = "https://stkwoen-creator.github.io/bram-chat/"; // [v0.6.1] 배포 주소로 치환
+  var MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+  var IDLE_MS = 300000;        // 평소 5분
+  var ACTIVE_MS = 10000;       // 활성 10초
+  var ACTIVE_WINDOW_MS = 90000;// 1.5분(1~2분 권장 범위)
+
+  var STORAGE = {
+    url: "boram_v6_hub_url",
+    token: "boram_v6_hub_token",
+    sender: "boram_v6_sender",
+    to: "boram_v6_to"
+  };
+
+  var MENTION_LIST = [
+    { key: "보람", label: "@보람", role: "실장" },
+    { key: "가람", label: "@가람", role: "팀장" },
+    { key: "주니", label: "@주니", role: "협업" },
+    { key: "지니", label: "@지니", role: "Gemini API" },
+    { key: "수아", label: "@수아", role: "OpenAI API" },
+    { key: "노을", label: "@노을", role: "Anthropic API" },
+    { key: "서준", label: "@서준", role: "Perplexity API" },
+    { key: "민지", label: "@민지", role: "중계 대기" }
+  ];
+
+  var state = {
+    messages: [],
+    agentStates: {},
+    lastSeenId: "",
+    urgentOnly: false,
+    flagUrgent: false,
+    flagVoice: false,
+    replyTo: null,
+    activeUntil: 0,
+    pollTimer: null,
+    micActive: false,
+    recognition: null
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function mk(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function loadCfg() {
+    return {
+      url: (localStorage.getItem(STORAGE.url) || "").trim(),
+      token: (localStorage.getItem(STORAGE.token) || "").trim(),
+      sender: (localStorage.getItem(STORAGE.sender) || "대표님").trim(),
+      to: (localStorage.getItem(STORAGE.to) || "all").trim()
+    };
+  }
+
+  function saveCfg(cfg) {
+    localStorage.setItem(STORAGE.url, cfg.url);
+    localStorage.setItem(STORAGE.token, cfg.token);
+    localStorage.setItem(STORAGE.sender, cfg.sender);
+    localStorage.setItem(STORAGE.to, cfg.to || "all");
+  }
+
+  function setStatus(text) {
+    el("statusText").textContent = text;
+  }
+
+  function makeClientMsgId() {
+    return "c-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+  }
+
+  function detectIframeBanner() {
+    var inIframe = false;
+    try { inIframe = window.self !== window.top; } catch (e) { inIframe = true; }
+    var qs = new URLSearchParams(window.location.search);
+    if (inIframe || qs.get("page") === "chat") {
+      el("iframeBanner").classList.remove("hidden");
+      el("iframeOpenBtn").setAttribute("href", NEW_CHAT_PAGE_URL);
+    }
+  }
+
+  function apiPost(payload) {
+    var cfg = loadCfg();
+    if (!cfg.url || !cfg.token) return Promise.reject(new Error("연결 설정이 필요합니다."));
+    payload.token = cfg.token;
+    return fetch(cfg.url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    }).then(function (res) { return res.json(); });
+  }
+
+  function apiList() {
+    var cfg = loadCfg();
+    if (!cfg.url || !cfg.token) return Promise.reject(new Error("연결 설정이 필요합니다."));
+    var params = new URLSearchParams();
+    params.set("action", "list");
+    params.set("token", cfg.token);
+    if (state.lastSeenId) params.set("since_id", state.lastSeenId);
+    return fetch(cfg.url + "?" + params.toString(), { method: "GET" })
+      .then(function (res) { return res.json(); });
+  }
+
+  function parseMeta(m) {
+    if (!m.meta_json) return {};
+    if (typeof m.meta_json === "object") return m.meta_json;
+    try { return JSON.parse(m.meta_json); } catch (e) { return {}; }
+  }
+
+  function getAgentDisplayState(agentKey) {
+    var st = state.agentStates[agentKey] || {};
+    if (st.paused === true || String(st.paused).toLowerCase() === "true") {
+      return { label: "일시 중지", cls: "pause", paused: true };
+    }
+    var hb = st.heartbeat_ts ? Date.parse(st.heartbeat_ts) : 0;
+    if (hb && (Date.now() - hb) <= 15 * 60 * 1000) {
+      return { label: "정상", cls: "ok", paused: false };
+    }
+    if (hb) return { label: "응답 지연/휴면 가능", cls: "warn", paused: false };
+    return { label: "대기", cls: "pause", paused: false };
+  }
+
+  function renderSidebar() {
+    var list = el("agentList");
+    clear(list);
+    MENTION_LIST.forEach(function (item) {
+      var info = getAgentDisplayState(item.key);
+      var card = mk("div", "agent-card");
+      var row = mk("div", "agent-row");
+      var nameWrap = mk("span", "agent-name");
+      nameWrap.appendChild(mk("span", "dot " + info.cls));
+      nameWrap.appendChild(document.createTextNode(item.key));
+      row.appendChild(nameWrap);
+      row.appendChild(mk("span", "mini-chip", item.role));
+      card.appendChild(row);
+
+      var meta = mk("div", "agent-meta");
+      meta.appendChild(mk("span", "", info.label));
+      var actions = mk("div", "agent-actions");
+      var callBtn = mk("button", "chip-sm", "@호출");
+      callBtn.type = "button";
+      callBtn.addEventListener("click", function () { insertMention(item.key); });
+      var toggleBtn = mk("button", "chip-sm", info.paused ? "재개" : "일시 중지");
+      toggleBtn.type = "button";
+      toggleBtn.addEventListener("click", function () { toggleAgentPause(item.key, !info.paused); });
+      actions.appendChild(callBtn);
+      actions.appendChild(toggleBtn);
+      meta.appendChild(actions);
+      card.appendChild(meta);
+      list.appendChild(card);
+    });
+
+    var bar = el("sidebarMentions");
+    clear(bar);
+    MENTION_LIST.forEach(function (item) {
+      var b = mk("button", "chip-sm", item.label);
+      b.type = "button";
+      b.addEventListener("click", function () { insertMention(item.key); });
+      bar.appendChild(b);
+    });
+  }
+
+  function toggleAgentPause(agentKey, pause) {
+    setStatus(agentKey + (pause ? " 일시 중지 요청 중..." : " 재개 요청 중..."));
+    apiPost({
+      action: "agent_state",
+      agent_id: agentKey,
+      paused: pause,
+      paused_by: loadCfg().sender
+    }).then(function (data) {
+      if (data && data.ok) {
+        state.agentStates[agentKey] = state.agentStates[agentKey] || {};
+        state.agentStates[agentKey].paused = pause;
+        renderSidebar();
+        setStatus(agentKey + (pause ? " 일시 중지됨" : " 재개됨"));
       } else {
-        showAuthView();
+        setStatus("상태 변경 실패: " + (data && data.error || "unknown"));
       }
-    })();
-  </script>
+    }).catch(function () {
+      setStatus("상태 변경 요청 오류");
+    });
+  }
+
+  function insertMention(key) {
+    var input = el("msgInput");
+    var token = "@" + key + " ";
+    if (input.value.indexOf("@" + key) === -1) {
+      input.value = (input.value ? input.value + " " : "") + token;
+    }
+    input.focus();
+  }
+
+  function updateMentionAutocomplete() {
+    var ac = el("mentionAc");
+    var val = el("msgInput").value;
+    var match = /(?:^|\s)@([가-힣a-zA-Z0-9_]*)$/.exec(val);
+    if (!match) {
+      ac.classList.add("hidden");
+      clear(ac);
+      return;
+    }
+    var q = match[1].toLowerCase();
+    var filtered = MENTION_LIST.filter(function (m) {
+      return !q || m.key.toLowerCase().indexOf(q) === 0;
+    });
+    if (!filtered.length) {
+      ac.classList.add("hidden");
+      clear(ac);
+      return;
+    }
+    clear(ac);
+    filtered.forEach(function (m) {
+      var b = mk("button", "chip-sm", m.label + " (" + m.role + ")");
+      b.type = "button";
+      b.addEventListener("click", function () {
+        el("msgInput").value = val.replace(/@([가-힣a-zA-Z0-9_]*)$/, "@" + m.key + " ");
+        ac.classList.add("hidden");
+        el("msgInput").focus();
+      });
+      ac.appendChild(b);
+    });
+    ac.classList.remove("hidden");
+  }
+
+  function jumpToMessage(targetId) {
+    var want = String(targetId || "");
+    var nodes = document.querySelectorAll("[data-msg-id]");
+    var node = null;
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].getAttribute("data-msg-id") === want) { node = nodes[i]; break; }
+    }
+    if (!node) return;
+    node.scrollIntoView({ behavior: "smooth", block: "center" });
+    node.classList.add("highlight");
+    setTimeout(function () { node.classList.remove("highlight"); }, 1400);
+  }
+
+  function setReplyTarget(m) {
+    var raw = String(m.body || m.title || "").replace(/\s+/g, " ").trim();
+    var snippet = raw.length > 40 ? raw.slice(0, 40) + "…" : raw;
+    state.replyTo = { id: m.id, from: m.from_agent || "?", preview: snippet };
+    el("quoteText").textContent = "↩ " + state.replyTo.from + ": " + state.replyTo.preview;
+    el("quoteBar").classList.remove("hidden");
+    el("msgInput").focus();
+  }
+
+  function clearReplyTarget() {
+    state.replyTo = null;
+    el("quoteBar").classList.add("hidden");
+    el("quoteText").textContent = "";
+  }
+
+  function renderMessages() {
+    var box = el("messages");
+    var cfg = loadCfg();
+    clear(box);
+
+    var items = state.messages.filter(function (m) {
+      if (!state.urgentOnly) return true;
+      var meta = parseMeta(m);
+      return m.category === "urgent" || String(m.urgent).toLowerCase() === "true" || meta.urgent === true;
+    });
+
+    items.forEach(function (m) {
+      var mine = (m.from_agent === cfg.sender);
+      var meta = parseMeta(m);
+      var isUrgent = (m.category === "urgent" || String(m.urgent).toLowerCase() === "true" || meta.urgent === true);
+
+      var row = mk("div", "msg-row " + (mine ? "mine" : "other") + (isUrgent ? " urgent" : ""));
+      row.setAttribute("data-msg-id", m.id || "");
+
+      var head = mk("div", "msg-head");
+      head.appendChild(mk("strong", "", m.from_agent || "unknown"));
+      head.appendChild(mk("span", "", "→ " + (m.to_agent || "all")));
+      if (m.created_at) head.appendChild(mk("span", "", String(m.created_at).slice(11, 16)));
+      if (isUrgent) head.appendChild(mk("span", "badge badge-urgent", "긴급"));
+      row.appendChild(head);
+
+      var bubble = mk("div", "bubble");
+      if (meta.reply_to && meta.reply_to.id) {
+        var rp = mk("div", "reply-preview", "↩ " + (meta.reply_to.from || "") + ": " + (meta.reply_to.preview || ""));
+        rp.addEventListener("click", function () { jumpToMessage(meta.reply_to.id); });
+        bubble.appendChild(rp);
+      }
+      var text = (m.title ? "[" + m.title + "]\n" : "") + String(m.body || "");
+      bubble.appendChild(document.createTextNode(text));
+      row.appendChild(bubble);
+
+      var foot = mk("div", "msg-foot");
+      var stVal = String(m.status || "open").toLowerCase();
+      var stChip = mk("span", "mini-chip " + stVal, stVal);
+      foot.appendChild(stChip);
+
+      if (meta.relay_pending === true || m.status === "relay_pending") {
+        foot.appendChild(mk("span", "mini-chip relay", "민지 중계 대기"));
+      }
+      if (m.read_by) {
+        foot.appendChild(mk("span", "mini-chip read", "읽음: " + m.read_by));
+      }
+      var replyBtn = mk("button", "chip-sm", "↩ 답장");
+      replyBtn.type = "button";
+      replyBtn.addEventListener("click", function () { setReplyTarget(m); });
+      foot.appendChild(replyBtn);
+
+      row.appendChild(foot);
+      box.appendChild(row);
+    });
+
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function mergeMessages(newList) {
+    if (!Array.isArray(newList) || !newList.length) return false;
+    var map = {};
+    state.messages.forEach(function (m) { if (m.id) map[m.id] = m; });
+    var added = false;
+    newList.forEach(function (m) {
+      if (!m || !m.id) return;
+      if (!map[m.id]) added = true;
+      map[m.id] = m;
+    });
+    var merged = Object.keys(map).map(function (k) { return map[k]; });
+    merged.sort(function (a, b) {
+      return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+    });
+    state.messages = merged;
+    if (merged.length) state.lastSeenId = merged[merged.length - 1].id || state.lastSeenId;
+    return added;
+  }
+
+  function activateFastPolling() {
+    state.activeUntil = Date.now() + ACTIVE_WINDOW_MS;
+    schedulePoll();
+  }
+
+  function schedulePoll() {
+    if (state.pollTimer) clearTimeout(state.pollTimer);
+    if (document.hidden) {
+      el("pollBadge").textContent = "일시 대기";
+      return;
+    }
+    var fast = Date.now() < state.activeUntil;
+    var delay = fast ? ACTIVE_MS : IDLE_MS;
+    el("pollBadge").textContent = fast ? "활성 10초" : "대기 5분";
+    state.pollTimer = setTimeout(pollOnce, delay);
+  }
+
+  function pollOnce() {
+    var cfg = loadCfg();
+    if (!cfg.url || !cfg.token) return;
+    apiList().then(function (data) {
+      if (!data || !data.ok) {
+        setStatus("조회 실패");
+        return;
+      }
+      var list = data.items || data.messages || [];
+      if (data.agent_states && typeof data.agent_states === "object") {
+        state.agentStates = data.agent_states;
+        renderSidebar();
+      }
+      var added = mergeMessages(list);
+      renderMessages();
+      if (added) {
+        state.activeUntil = Date.now() + ACTIVE_WINDOW_MS;
+        setStatus("새 메시지 수신 (" + list.length + "건)");
+      } else {
+        setStatus("최신 상태 (" + new Date().toTimeString().slice(0, 8) + ")");
+      }
+    }).catch(function () {
+      setStatus("네트워크 오류");
+    }).finally(function () {
+      schedulePoll();
+    });
+  }
+
+  function sendMessage() {
+    var input = el("msgInput");
+    var raw = input.value.trim();
+    if (!raw) return;
+    var cfg = loadCfg();
+    if (!cfg.url || !cfg.token) {
+      openLoginModal();
+      return;
+    }
+    var body = state.flagVoice && raw.indexOf("[🔊 음성답장]") === -1 ? "[🔊 음성답장] " + raw : raw;
+    var meta = {};
+    if (state.replyTo) meta.reply_to = state.replyTo;
+    if (state.flagUrgent) meta.urgent = true;
+    var hasMinji = /(?:^|[\s,])@민지(?=$|[\s,.!?])/.test(raw) || String(cfg.to || "").indexOf("민지") !== -1; // [v0.6.1] @명시 멘션만
+    if (hasMinji) meta.relay_pending = true;
+
+    var payload = {
+      action: "post",
+      from_agent: cfg.sender,
+      to_agent: cfg.to || "all",
+      category: state.flagUrgent ? "urgent" : "notice",
+      urgent: state.flagUrgent,
+      client_msg_id: makeClientMsgId(),
+      meta_json: JSON.stringify(meta),
+      title: "",
+      body: body
+    };
+    setStatus("전송 중...");
+    apiPost(payload).then(function (data) {
+      if (data && data.ok) {
+        input.value = "";
+        clearReplyTarget();
+        state.flagUrgent = false;
+        state.flagVoice = false;
+        syncFlagButtons();
+        activateFastPolling();
+        setStatus("전송 완료");
+        pollOnce();
+      } else {
+        setStatus("전송 실패: " + (data && data.error || "unknown"));
+      }
+    }).catch(function () {
+      setStatus("전송 오류");
+    });
+  }
+
+  function syncFlagButtons() {
+    el("flagUrgentBtn").classList.toggle("urgent-on", state.flagUrgent);
+    el("flagVoiceBtn").classList.toggle("active", state.flagVoice);
+    el("toLabel").textContent = "수신: " + (loadCfg().to || "all");
+  }
+
+  function uploadFile(file) {
+    if (!file) return;
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setStatus("5MB 초과 파일은 공유 드라이브에 올린 뒤 링크로 첨부해 주세요.");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var dataUrl = String(reader.result || "");
+      var base64 = dataUrl.indexOf(",") >= 0 ? dataUrl.split(",")[1] : dataUrl;
+      setStatus("파일 업로드 중: " + file.name);
+      apiPost({
+        action: "upload",
+        filename: file.name,
+        mimeType: file.type || "application/octet-stream",
+        base64: base64
+      }).then(function (res) {
+        if (res && res.ok && res.url) {
+          var input = el("msgInput");
+          input.value = (input.value ? input.value + "\n" : "") + "[첨부: " + file.name + "] " + res.url;
+          setStatus("첨부 완료: " + file.name);
+        } else {
+          setStatus("업로드 실패: " + (res && res.error || "unknown"));
+        }
+      }).catch(function () {
+        setStatus("업로드 오류");
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function togglePlusMenu(force) {
+    var menu = el("plusMenu");
+    var backdrop = el("plusBackdrop");
+    var open = force !== undefined ? force : menu.classList.contains("hidden");
+    menu.classList.toggle("hidden", !open);
+    backdrop.classList.toggle("hidden", !open);
+  }
+
+  function toggleMic() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      setStatus("이 브라우저는 음성 인식을 지원하지 않습니다.");
+      return;
+    }
+    if (state.micActive && state.recognition) {
+      state.micActive = false;
+      state.recognition.stop();
+      el("micBtn").classList.remove("mic-on");
+      setStatus("음성 입력 종료");
+      return;
+    }
+    var rec = new SR();
+    rec.lang = "ko-KR";
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.onresult = function (evt) {
+      var input = el("msgInput");
+      for (var i = evt.resultIndex; i < evt.results.length; i++) {
+        if (evt.results[i].isFinal) {
+          var txt = evt.results[i][0].transcript.trim();
+          if (txt) input.value = (input.value ? input.value + " " : "") + txt;
+        }
+      }
+    };
+    rec.onend = function () {
+      if (state.micActive) {
+        try { rec.start(); } catch (e) { /* ignore */ }
+      }
+    };
+    rec.onerror = function () {
+      if (state.micActive) setStatus("음성 인식 재시도 중...");
+    };
+    state.recognition = rec;
+    state.micActive = true;
+    el("micBtn").classList.add("mic-on");
+    setStatus("연속 음성 입력 켜짐");
+    rec.start();
+  }
+
+  function openLoginModal() {
+    var cfg = loadCfg();
+    el("cfgUrl").value = cfg.url;
+    el("cfgToken").value = cfg.token;
+    el("cfgSender").value = cfg.sender;
+    el("cfgTo").value = cfg.to;
+    el("loginModal").classList.remove("hidden");
+  }
+
+  function closeLoginModal() {
+    el("loginModal").classList.add("hidden");
+  }
+
+  function bindEvents() {
+    el("versionBadge").textContent = APP_VERSION;
+    el("settingsBtn").addEventListener("click", openLoginModal);
+    el("loginCancelBtn").addEventListener("click", closeLoginModal);
+    el("loginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      saveCfg({
+        url: el("cfgUrl").value.trim(),
+        token: el("cfgToken").value.trim(),
+        sender: el("cfgSender").value.trim() || "대표님",
+        to: el("cfgTo").value.trim() || "all"
+      });
+      closeLoginModal();
+      syncFlagButtons();
+      state.lastSeenId = "";
+      pollOnce();
+    });
+
+    el("refreshBtn").addEventListener("click", pollOnce);
+    el("urgentFilterBtn").addEventListener("click", function () {
+      state.urgentOnly = !state.urgentOnly;
+      el("urgentFilterBtn").classList.toggle("urgent-on", state.urgentOnly);
+      renderMessages();
+    });
+
+    el("flagUrgentBtn").addEventListener("click", function () {
+      state.flagUrgent = !state.flagUrgent;
+      syncFlagButtons();
+    });
+    el("flagVoiceBtn").addEventListener("click", function () {
+      state.flagVoice = !state.flagVoice;
+      syncFlagButtons();
+    });
+    el("quoteCancelBtn").addEventListener("click", clearReplyTarget);
+
+    el("plusBtn").addEventListener("click", function () { togglePlusMenu(); });
+    el("plusBackdrop").addEventListener("click", function () { togglePlusMenu(false); });
+    el("optCamera").addEventListener("click", function () { togglePlusMenu(false); el("cameraInput").click(); });
+    el("optGallery").addEventListener("click", function () { togglePlusMenu(false); el("galleryInput").click(); });
+    el("optFile").addEventListener("click", function () { togglePlusMenu(false); el("fileInput").click(); });
+    el("optLink").addEventListener("click", function () {
+      togglePlusMenu(false);
+      var link = window.prompt("첨부할 링크 또는 드라이브 주소를 입력하세요:");
+      if (link && link.trim()) {
+        var input = el("msgInput");
+        input.value = (input.value ? input.value + "\n" : "") + link.trim();
+        input.focus();
+      }
+    });
+    el("optUrgent").addEventListener("click", function () {
+      togglePlusMenu(false); state.flagUrgent = !state.flagUrgent; syncFlagButtons();
+    });
+    el("optVoice").addEventListener("click", function () {
+      togglePlusMenu(false); state.flagVoice = !state.flagVoice; syncFlagButtons();
+    });
+    el("optBots").addEventListener("click", function () {
+      togglePlusMenu(false);
+      var input = el("msgInput");
+      input.value = (input.value ? input.value + " " : "") + "@지니 ";
+      input.focus();
+      updateMentionAutocomplete();
+    });
+
+    el("cameraInput").addEventListener("change", function (e) { uploadFile(e.target.files[0]); e.target.value = ""; });
+    el("galleryInput").addEventListener("change", function (e) { uploadFile(e.target.files[0]); e.target.value = ""; });
+    el("fileInput").addEventListener("change", function (e) { uploadFile(e.target.files[0]); e.target.value = ""; });
+
+    el("msgInput").addEventListener("input", updateMentionAutocomplete);
+    el("msgInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    el("msgInput").addEventListener("paste", function (e) {
+      var items = (e.clipboardData || {}).items || [];
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.indexOf("image/") === 0) {
+          e.preventDefault();
+          uploadFile(items[i].getAsFile());
+          break;
+        }
+      }
+    });
+
+    var chatCol = el("chatCol");
+    chatCol.addEventListener("dragover", function (e) { e.preventDefault(); chatCol.classList.add("drop-over"); });
+    chatCol.addEventListener("dragleave", function () { chatCol.classList.remove("drop-over"); });
+    chatCol.addEventListener("drop", function (e) {
+      e.preventDefault();
+      chatCol.classList.remove("drop-over");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        uploadFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    el("micBtn").addEventListener("click", toggleMic);
+    el("sendBtn").addEventListener("click", sendMessage);
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) {
+        if (state.pollTimer) clearTimeout(state.pollTimer);
+        el("pollBadge").textContent = "일시 대기";
+      } else {
+        pollOnce();
+      }
+    });
+  }
+
+  detectIframeBanner();
+  renderSidebar();
+  syncFlagButtons();
+  bindEvents();
+
+  var cfg = loadCfg();
+  if (!cfg.url || !cfg.token) {
+    openLoginModal();
+  } else {
+    pollOnce();
+  }
+})();
+</script>
 </body>
 </html>
