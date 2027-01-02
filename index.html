@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>보람팀 단체톡방 v0.7.0</title>
+<title>보람팀 단체톡방 v0.7.1</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f5fb">
@@ -414,6 +414,11 @@
     white-space: nowrap; min-height: 32px; min-width: 32px; -webkit-tap-highlight-color: transparent;
   }
   .flag-btn.urgent-on { background: #e11d48; color: #fff; border-color: #e11d48; box-shadow: 0 2px 8px rgba(225, 29, 72, 0.3); }
+  /* [v0.7.1] 음성 정지 버튼 — 읽고 있는 음성을 멈춘다(허브 tts_control stop) */
+  .flag-btn.stop-btn { background: #fff1f2; color: #be123c; border-color: #fecdd3; font-weight: 800; font-size: 12.5px; padding: 5px 9px; }
+  .flag-btn.stop-btn:hover { background: #ffe4e6; border-color: #fda4af; }
+  .flag-btn.stop-btn:active { background: #fecdd3; }
+  .flag-btn.stop-btn:disabled { opacity: 0.55; }
   .flag-btn.active { background: #eef2ff; color: #4338ca; border-color: #a5b4fc; }
   .flag-ico { font-size: 13px; line-height: 1; }
   .recipient-summary { margin-top: 0; font-size: 11.5px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -532,7 +537,7 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">톡</span>
       <h1>보람팀 단체톡방</h1>
-      <span id="versionBadge" class="badge">v0.7.0</span>
+      <span id="versionBadge" class="badge">v0.7.1</span>
       <span id="pollBadge" class="badge badge-poll">대기 5분</span>
     </div>
     <div class="top-actions">
@@ -588,6 +593,7 @@
           <div class="composer-flags">
             <button id="flagUrgentBtn" type="button" class="flag-btn flag-urgent" title="긴급 메시지로 표시" aria-pressed="false"><span class="flag-ico" aria-hidden="true">⚡</span><span class="flag-label">긴급</span></button>
             <button id="flagVoiceBtn" type="button" class="flag-btn flag-voice" title="음성답장 접두 붙이기" aria-pressed="false"><span class="flag-ico" aria-hidden="true">🔊</span><span class="flag-label">음성답장</span></button>
+            <button id="ttsStopBtn" type="button" class="flag-btn stop-btn" title="읽고 있는 음성을 멈춥니다" aria-label="음성 정지">■ 음성 정지</button>
           </div>
         </div>
 
@@ -650,7 +656,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v0.7.0";
+  var APP_VERSION = "v0.7.1";
   var NEW_CHAT_PAGE_URL = "https://stkwoen-creator.github.io/bram-chat/"; // [v0.6.1] 배포 주소
   var MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
   var IDLE_MS = 300000;         // 평소 5분
@@ -982,6 +988,34 @@
       else delete state.agentStates[agentKey].paused;
       renderSidebar();
       setStatus("상태 변경 요청 오류");
+    });
+  }
+
+  // [v0.7.1] 음성 정지 — 허브 doPost로 { action:"tts_control", cmd:"stop" } 전송
+  function stopVoicePlayback() {
+    var btn = el("ttsStopBtn");
+    if (!btn || btn.disabled) return;
+    var cfg = loadCfg();
+    if (!cfg.url || !cfg.token) {
+      setStatus("음성 정지 실패: 연결 설정이 필요합니다.");
+      return;
+    }
+    btn.disabled = true;
+    setStatus("음성 정지 신호 전송 중...");
+    apiPost({ action: "tts_control", cmd: "stop" }).then(function (data) {
+      if (data && data.ok) {
+        setStatus("음성 정지 신호 전송됨");
+      } else {
+        var err = (data && data.error) ? String(data.error) : "unknown";
+        if (err === "forbidden") err = "권한 없음";
+        else if (err === "busy_lock") err = "잠시 후 다시 시도";
+        setStatus("음성 정지 실패: " + err);
+      }
+    }).catch(function (err) {
+      var msg = (err && err.message) ? String(err.message) : "요청 오류";
+      setStatus("음성 정지 실패: " + msg);
+    }).finally(function () {
+      btn.disabled = false;
     });
   }
 
@@ -1923,6 +1957,7 @@
       state.flagVoice = !state.flagVoice;
       syncFlagButtons();
     });
+    el("ttsStopBtn").addEventListener("click", stopVoicePlayback);
     el("quoteCancelBtn").addEventListener("click", clearReplyTarget);
 
     el("plusBtn").addEventListener("click", function () { togglePlusMenu(); });
