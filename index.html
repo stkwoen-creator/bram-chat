@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>보람팀 단체톡방 v0.6.3</title>
+<title>보람팀 단체톡방 v0.6.4</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f5f7fa">
@@ -85,9 +85,10 @@
   button.urgent-on { background: var(--urgent); color: #fff; border-color: var(--urgent); }
   button.mic-on { background: #ef4444; color: #fff; border-color: #ef4444; }
   .workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+  /* [v0.6.4] PC(>=768px) 사이드바 슬림화: 280px → 224px (채팅 영역 확대) */
   .sidebar {
-    display: none; width: 280px; flex-shrink: 0; border-right: 1px solid var(--line);
-    background: #f8fafc; overflow-y: auto; padding: 12px;
+    display: none; width: 224px; flex-shrink: 0; border-right: 1px solid var(--line);
+    background: #f8fafc; overflow-y: auto; padding: 10px;
   }
   .sidebar h2 { margin: 0 0 8px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -100,16 +101,21 @@
   .team-drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.38); z-index: 44; }
   .agent-card {
     background: #fff; border: 1px solid var(--line); border-radius: 12px;
-    padding: 8px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px;
+    padding: 7px 9px; margin-bottom: 6px; display: flex; flex-direction: column; gap: 4px;
   }
   .agent-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .agent-name { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .agent-name { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .agent-row .mini-chip { white-space: nowrap; flex: 0 0 auto; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--pause); }
   .dot.ok { background: var(--ok); }
   .dot.warn { background: var(--warn); }
   .dot.pause { background: var(--pause); }
-  .agent-meta { font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .agent-actions { display: flex; gap: 4px; }
+  /* [v0.6.4] 슬림 사이드바: 상태 라벨·버튼 글자는 절대 쪼개지 않고, 폭이 모자라면 버튼 줄만 오른쪽 정렬로 내려온다 */
+  .agent-meta { font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 6px; }
+  .agent-meta > span { white-space: nowrap; }
+  .agent-actions { display: flex; gap: 4px; flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
+  .agent-actions .chip-sm { white-space: nowrap; }
+  .mention-bar .chip-sm { white-space: nowrap; }
   .chip-sm { font-size: 13px; padding: 5px 10px; border-radius: 999px; }
   .mention-bar {
     display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; margin-bottom: 12px;
@@ -230,13 +236,14 @@
   @media (max-width: 767px) {
     .app { height: 100vh; height: 100dvh; max-height: 100dvh; }
     .drawer-close { display: inline-flex; }
+    /* [v0.6.4] 왼쪽 드로어: 닫힘 translateX(-105%) → .open translateX(0). 오른쪽 스와이프로 열고 왼쪽 스와이프로 닫는다 */
     .sidebar {
-      display: block; position: fixed; top: 0; right: 0; bottom: 0;
+      display: block; position: fixed; top: 0; left: 0; bottom: 0;
       height: 100vh; height: 100dvh; width: 86vw; max-width: 320px;
-      z-index: 45; border-right: none; border-left: 1px solid var(--line);
-      box-shadow: -8px 0 24px rgba(15, 23, 42, 0.18);
+      z-index: 45; border-right: 1px solid var(--line); border-left: none;
+      box-shadow: 8px 0 24px rgba(15, 23, 42, 0.18);
       padding: 12px 12px max(12px, env(safe-area-inset-bottom, 0px));
-      transform: translateX(105%); transition: transform .22s ease;
+      transform: translateX(-105%); transition: transform .22s ease;
       visibility: hidden; pointer-events: none; overscroll-behavior: contain;
     }
     .sidebar.open { transform: translateX(0); visibility: visible; pointer-events: auto; }
@@ -267,7 +274,7 @@
   <header class="topbar">
     <div class="brand">
       <h1>보람팀 단체톡방</h1>
-      <span id="versionBadge" class="badge">v0.6.3</span>
+      <span id="versionBadge" class="badge">v0.6.4</span>
       <span id="pollBadge" class="badge badge-poll">대기 5분</span>
     </div>
     <div class="top-actions">
@@ -368,7 +375,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v0.6.3";
+  var APP_VERSION = "v0.6.4";
   var NEW_CHAT_PAGE_URL = "https://stkwoen-creator.github.io/bram-chat/"; // [v0.6.1] 배포 주소로 치환
   var MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
   var IDLE_MS = 300000;        // 평소 5분
@@ -671,6 +678,78 @@
   function toggleTeamDrawer() {
     if (state.teamDrawerOpen) closeTeamDrawer();
     else openTeamDrawer();
+  }
+
+  // [v0.6.4] 모바일(<768px) 스와이프로 팀원 드로어 열기/닫기
+  // 오른쪽 스와이프(dx > 0) → 열기, 왼쪽 스와이프(dx < 0) → 닫기
+  var SWIPE_EDGE_PX = 28;    // 브라우저 뒤로가기 엣지 제스처 영역
+  var SWIPE_MIN_PX = 60;     // 발동 최소 수평 이동량
+  var SWIPE_H_RATIO = 1.4;   // |dx| > |dy| * 1.4 (수평 우세일 때만)
+  var swipeGesture = { active: false, startX: 0, startY: 0 };
+
+  function isMobileDrawerSwipeViewport() {
+    try {
+      if (window.matchMedia) return window.matchMedia("(max-width: 767px)").matches;
+    } catch (e) { /* ignore */ }
+    return typeof window.innerWidth === "number" ? window.innerWidth < 768 : true;
+  }
+
+  function isSwipeBlockedTarget(target) {
+    var cur = target || null;
+    while (cur && cur.nodeType !== 9) {
+      if (cur.id === "recipientChips") return true;
+      var tag = String(cur.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "SELECT") return true;
+      if (cur.isContentEditable === true) return true;
+      if (cur.getAttribute) {
+        var ce = cur.getAttribute("contenteditable");
+        if (ce !== null && String(ce).toLowerCase() !== "false") return true;
+      }
+      if (cur.closest) {
+        try {
+          if (cur.closest("#recipientChips, input, textarea, button, select, [contenteditable]")) return true;
+        } catch (e) { /* ignore */ }
+      }
+      cur = cur.parentNode || null;
+    }
+    return false;
+  }
+
+  function resolveSwipeDirection(dx, dy) {
+    if (Math.abs(dx) < SWIPE_MIN_PX) return "";
+    if (Math.abs(dx) <= Math.abs(dy) * SWIPE_H_RATIO) return ""; // 수직 스크롤이 우세하면 무시
+    return dx > 0 ? "open" : "close";
+  }
+
+  function onSwipeTouchStart(e) {
+    swipeGesture.active = false;
+    if (!isMobileDrawerSwipeViewport()) return;
+    if (!e || !e.touches || e.touches.length !== 1) return; // 멀티터치 무시
+    var t = e.touches[0];
+    if (!t || typeof t.clientX !== "number") return;
+    if (t.clientX < SWIPE_EDGE_PX) return; // 왼쪽 엣지 뒤로가기 제스처는 건드리지 않는다
+    var login = el("loginModal");
+    if (login && !login.classList.contains("hidden")) return; // 연결 설정 모달 위에서는 무시
+    if (isSwipeBlockedTarget(e.target)) return; // 칩 바·입력창·버튼·편집 가능 영역 무시
+    swipeGesture.active = true;
+    swipeGesture.startX = t.clientX;
+    swipeGesture.startY = t.clientY;
+  }
+
+  function onSwipeTouchEnd(e) {
+    if (!swipeGesture.active) return;
+    swipeGesture.active = false;
+    var t = e && e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    var dx = t.clientX - swipeGesture.startX;
+    var dy = t.clientY - swipeGesture.startY;
+    var dir = resolveSwipeDirection(dx, dy);
+    if (dir === "open" && !state.teamDrawerOpen) openTeamDrawer();
+    else if (dir === "close" && state.teamDrawerOpen) closeTeamDrawer();
+  }
+
+  function onSwipeTouchCancel() {
+    swipeGesture.active = false;
   }
 
   function insertMention(key) {
@@ -1232,6 +1311,10 @@
     el("teamBtn").addEventListener("click", toggleTeamDrawer);
     el("teamDrawerCloseBtn").addEventListener("click", closeTeamDrawer);
     el("teamDrawerBackdrop").addEventListener("click", closeTeamDrawer);
+    // [v0.6.4] 모바일 스와이프 제스처 (passive:true라 세로 스크롤·가로 칩 스크롤을 막지 않는다)
+    document.addEventListener("touchstart", onSwipeTouchStart, { passive: true });
+    document.addEventListener("touchend", onSwipeTouchEnd, { passive: true });
+    document.addEventListener("touchcancel", onSwipeTouchCancel, { passive: true });
     document.addEventListener("keydown", function (e) {
       if (e && e.key === "Escape" && state.teamDrawerOpen) {
         closeTeamDrawer();
