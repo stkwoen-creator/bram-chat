@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>보람팀 단체톡방 v0.7.2</title>
+<title>보람팀 단체톡방 v0.7.3</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f5fb">
@@ -468,6 +468,23 @@
   .modal input:focus { outline: none; border-color: #93b4ff; box-shadow: 0 0 0 3px rgba(59, 99, 246, 0.14); }
   .mobile-sheet-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 29; }
 
+  /* [v0.7.3] 회의 모드(음성 일괄 차단) · 음성 허용 원클릭 토글 — 상단 */
+  .tts-mode-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    flex: 0 0 auto; white-space: nowrap;
+    padding: 3px 9px; min-height: 26px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; line-height: 1.2;
+    border: 1px solid #fecdd3; background: #fff1f2; color: #be123c;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tts-mode-btn:hover { background: #ffe4e6; border-color: #fda4af; }
+  .tts-mode-btn.tts-allowed { border-color: #a7f3d0; background: #ecfdf5; color: #047857; }
+  .tts-mode-btn.tts-allowed:hover { background: #d1fae5; border-color: #6ee7b7; }
+  .tts-mode-btn.tts-unknown { border-color: #e2e8f0; background: #f8fafc; color: #64748b; }
+  .tts-mode-btn.tts-unknown:hover { background: #f1f5f9; border-color: #cbd5e1; }
+  .tts-mode-btn:disabled { opacity: 0.6; cursor: default; }
+
   /* ── [v0.7.2] 읽음/안 읽음 배지 + 명단 팝오버 ── */
   .read-badge {
     display: inline-flex; align-items: center; gap: 3px;
@@ -549,6 +566,7 @@
     .brand-mark { width: 25px; height: 25px; font-size: 12px; border-radius: 8px; }
     .brand h1 { font-size: 15.5px; }
     .badge { font-size: 10.5px; padding: 2px 6px; }
+    .tts-mode-btn { font-size: 11px; padding: 2px 7px; min-height: 24px; gap: 2px; }
     .top-actions { width: 100%; gap: 5px; }
     .top-actions button { flex: 1 1 auto; padding: 6px 6px; font-size: 13px; min-width: 0; }
     .dash-bar { padding: 6px 10px; gap: 5px; min-height: 34px; }
@@ -609,8 +627,9 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">톡</span>
       <h1>보람팀 단체톡방</h1>
-      <span id="versionBadge" class="badge">v0.7.2</span>
+      <span id="versionBadge" class="badge">v0.7.3</span>
       <span id="pollBadge" class="badge badge-poll">대기 5분</span>
+      <button id="ttsModeBtn" type="button" class="tts-mode-btn tts-unknown" aria-pressed="false" aria-label="🔇 회의 모드 — 누르면 음성 허용으로 전환" title="음성 출력 상태 확인 중…">🔇 회의 모드</button>
     </div>
     <div class="top-actions">
       <button id="urgentFilterBtn" type="button">🚨 긴급만</button>
@@ -739,7 +758,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v0.7.2";
+  var APP_VERSION = "v0.7.3";
   var NEW_CHAT_PAGE_URL = "https://stkwoen-creator.github.io/bram-chat/"; // [v0.6.1] 배포 주소
   var MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
   var IDLE_MS = 300000;         // 평소 5분
@@ -757,7 +776,8 @@
   // [v0.6.2] 회의 참석자 다중 선택 칩 (All + 개별 토글)
   var RECIPIENT_LIST = ["보람", "가람", "주니", "민지", "지니", "수아", "노을", "서준"];
   // [v0.7.2] 전체 발송 메시지의 읽음/안 읽음 대상 = 현재 활성 팀원 5명
-  var READ_ALL_TARGETS = ["보람", "가람", "주니", "지니", "수아"];
+  // [v0.7.3] 노을·서준(실시간 API 봇)까지 활성 수신자 명단에 포함 → 7명
+  var READ_ALL_TARGETS = ["보람", "가람", "주니", "지니", "수아", "노을", "서준"];
 
   var MENTION_LIST = [
     { key: "보람", label: "@보람", role: "실장" },
@@ -809,7 +829,10 @@
     imeComposing: false,
     readPopoverOpen: false,
     readPopoverMsg: null,
-    readPopoverMsgId: ""
+    readPopoverMsgId: "",
+    ttsEnabled: null,   // [v0.7.3] null=확인 전, false=회의 모드(음성 차단), true=음성 허용
+    ttsBusy: false,
+    ttsLastCheck: 0
   };
 
   function el(id) { return document.getElementById(id); }
@@ -1104,6 +1127,79 @@
       setStatus("음성 정지 실패: " + msg);
     }).finally(function () {
       btn.disabled = false;
+    });
+  }
+
+  // ── [v0.7.3] 회의 모드(음성 일괄 차단) / 음성 허용 토글 — 허브 tts_control enable/disable/status ──
+  function renderTtsModeButton() {
+    var btn = el("ttsModeBtn");
+    if (!btn) return;
+    var on = state.ttsEnabled === true; // true=음성 허용, false/null=회의 모드(차단 기본)
+    var label = on ? "🔊 음성 허용" : "🔇 회의 모드";
+    btn.textContent = label;
+    btn.classList.toggle("tts-allowed", on);
+    btn.classList.toggle("tts-unknown", state.ttsEnabled === null);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", label + " — 누르면 " + (on ? "회의 모드(음성 차단)" : "음성 허용") + "로 전환");
+    btn.title = state.ttsEnabled === null
+      ? "음성 출력 상태 확인 중… (기본: 회의 모드)"
+      : (on ? "음성 출력 허용 중 · 봇이 speak:true로 답한 메시지만 읽습니다 — 눌러서 회의 모드로" : "회의 모드 · 모든 음성 출력 차단 중 — 눌러서 음성 허용으로");
+    btn.disabled = !!state.ttsBusy;
+  }
+
+  function applyTtsStatus(data) {
+    if (data && data.ok === true && typeof data.enabled === "boolean") {
+      state.ttsEnabled = data.enabled;
+      state.ttsLastCheck = Date.now();
+      renderTtsModeButton();
+      return true;
+    }
+    return false;
+  }
+
+  function refreshTtsStatus(force) {
+    var cfg = loadCfg();
+    if (!cfg.url || !cfg.token) return Promise.resolve(false);
+    var now = Date.now();
+    if (!force && (now - (state.ttsLastCheck || 0)) < 20000) return Promise.resolve(false);
+    return apiPost({ action: "tts_control", cmd: "status" }).then(function (data) {
+      applyTtsStatus(data);
+      return true;
+    }).catch(function () { return false; });
+  }
+
+  function toggleTtsMode() {
+    var btn = el("ttsModeBtn");
+    if (!btn || btn.disabled || state.ttsBusy) return;
+    var cfg = loadCfg();
+    if (!cfg.url || !cfg.token) {
+      setStatus("회의 모드 변경 실패: 연결 설정이 필요합니다.");
+      return;
+    }
+    var next = state.ttsEnabled !== true; // 현재 차단/미확인이면 → 음성 허용으로
+    var cmd = next ? "enable" : "disable";
+    state.ttsBusy = true;
+    renderTtsModeButton();
+    setStatus(next ? "음성 허용으로 전환 중..." : "회의 모드로 전환 중...");
+    apiPost({ action: "tts_control", cmd: cmd }).then(function (data) {
+      if (data && data.ok) {
+        state.ttsEnabled = (typeof data.enabled === "boolean") ? data.enabled : next;
+        state.ttsLastCheck = Date.now();
+        renderTtsModeButton();
+        setStatus(state.ttsEnabled ? "🔊 음성 허용 — 봇이 speak:true로 답한 메시지만 읽습니다" : "🔇 회의 모드 — 모든 음성 출력이 차단됩니다");
+      } else {
+        var err = (data && data.error) ? String(data.error) : "unknown";
+        if (err === "forbidden") err = "권한 없음";
+        else if (err === "busy_lock") err = "잠시 후 다시 시도";
+        setStatus("회의 모드 변경 실패: " + err);
+        refreshTtsStatus(true);
+      }
+    }).catch(function (err) {
+      var msg = (err && err.message) ? String(err.message) : "요청 오류";
+      setStatus("회의 모드 변경 실패: " + msg);
+    }).finally(function () {
+      state.ttsBusy = false;
+      renderTtsModeButton();
     });
   }
 
@@ -1516,18 +1612,28 @@
     var readRaw = splitMemberList(m && m.read_by);
     var readMembers = [];
     var unreadMembers = [];
-    for (i = 0; i < target.length; i++) {
-      if (readRaw.indexOf(target[i]) !== -1) readMembers.push(target[i]);
-      else unreadMembers.push(target[i]);
+    // [v0.7.3] read_by(K열) 쉼표 값을 그대로 반영 — 읽은 이름은 read_by 순서대로(발신자 제외),
+    //          활성 대상 목록에 없는 이름이 기록돼 있어도 숨기지 않는다.
+    for (i = 0; i < readRaw.length; i++) {
+      var rn = readRaw[i];
+      if (rn === sender) continue;
+      if (readMembers.indexOf(rn) === -1) readMembers.push(rn);
     }
-    return { target: target, readMembers: readMembers, unreadMembers: unreadMembers };
+    for (i = 0; i < target.length; i++) {
+      if (readMembers.indexOf(target[i]) === -1 && unreadMembers.indexOf(target[i]) === -1) unreadMembers.push(target[i]);
+    }
+    var total = target.length;
+    for (i = 0; i < readMembers.length; i++) {
+      if (target.indexOf(readMembers[i]) === -1) total++;
+    }
+    return { target: target, readMembers: readMembers, unreadMembers: unreadMembers, total: total };
   }
 
   function makeReadBadge(m) {
     var rs = computeReadState(m);
-    if (!rs.target.length) return null;
+    if (!rs.total) return null;
     var readCount = rs.readMembers.length;
-    var total = rs.target.length;
+    var total = rs.total;
     var tone = readCount === total ? "read-all" : (readCount === 0 ? "read-none" : "read-some");
     var badge = mk("button", "read-badge " + tone, "읽음 " + readCount + "/" + total);
     badge.type = "button";
@@ -1569,7 +1675,7 @@
     var rs = computeReadState(m);
     var from = String((m && m.from_agent) || "").trim() || "?";
     var sub = el("readPopoverSub");
-    if (sub) sub.textContent = "보낸 사람: " + from + " · 대상 " + rs.target.length + "명";
+    if (sub) sub.textContent = "보낸 사람: " + from + " · 대상 " + rs.total + "명";
     body.appendChild(buildReadSection("read", "✅ 읽음 (" + rs.readMembers.length + "명)", rs.readMembers, "아직 읽은 팀원이 없어요", true));
     body.appendChild(buildReadSection("unread", "⏳ 안 읽음 (" + rs.unreadMembers.length + "명)", rs.unreadMembers, "모두 읽었어요!", false));
   }
@@ -1803,6 +1909,7 @@
       // [v0.7.0] 새 메시지의 최근 활동까지 반영해 팀원 카드·대시보드·메시지를 함께 갱신
       renderSidebar();
       renderMessages();
+      refreshTtsStatus(false);
       if (state.sending) {
         // 전송 중에는 "전송 중..." 안내를 유지
       } else if (added) {
@@ -2139,6 +2246,9 @@
       syncFlagButtons();
       renderSidebar();
       state.lastSeenId = "";
+      state.ttsEnabled = null;
+      state.ttsLastCheck = 0;
+      renderTtsModeButton();
       pollOnce();
     });
 
@@ -2179,6 +2289,7 @@
       syncFlagButtons();
     });
     el("ttsStopBtn").addEventListener("click", stopVoicePlayback);
+    el("ttsModeBtn").addEventListener("click", toggleTtsMode);
     el("quoteCancelBtn").addEventListener("click", clearReplyTarget);
 
     el("plusBtn").addEventListener("click", function () { togglePlusMenu(); });
@@ -2274,6 +2385,7 @@
   detectIframeBanner();
   renderSidebar();
   renderRecipientChips();
+  renderTtsModeButton();
   syncFlagButtons();
   bindEvents();
   renderMessages();
